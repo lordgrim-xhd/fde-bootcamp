@@ -1,0 +1,198 @@
+"""rag_core.py —— RAG 核心模块（可复用）
+
+把切分、检索、生成都收在这里，评测脚本只调用，不重复实现。
+
+v4 相比 v3 改了两处：
+  1. 混合检索：向量相似度 + BM25（关键词），按权重融合
+  2. 更严格的 prompt：禁止引入资料之外的知识
+"""
+
+import math
+import os
+import re
+
+from dotenv import load_dotenv
+from openai import OpenAI
+
+load_dotenv()
+
+embed_client = OpenAI(
+    api_key=os.environ["DASHSCOPE_API_KEY"],
+    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+)
+
+chat_client = OpenAI(
+    api_key=os.environ["DEEPSEEK_API_KEY"],
+    base_url="https://api.deepseek.com",
+)
+
+
+# ============================================================
+# 切分
+# ============================================================
+def split_chapters(text):
+    parts = re.split(r"\n(?=第[一二三四五六七八九十]+章)", text)
+    return [p.strip() for p in parts if p.strip()]
+
+
+# ============================================================
+# 向量化与余弦
+# ============================================================
+def embed(texts):
+    single = isinstance(texts, str)
+    payload = [texts] if single else texts
+    resp = embed_client.embeddings.create(
+        model="qwen3.7-text-embedding", input=payload
+    )
+    vectors = [item.embedding for item in resp.data]
+    return vectors[0] if single else vectors
+
+
+def cosine(v1, v2):
+    dot = sum(a * b for a, b in zip(v1, v2))
+    n1 = math.sqrt(sum(a * a for a in v1))
+    n2 = math.sqrt(sum(b * b for b in v2))
+    if n1 == 0 or n2 == 0:
+        return 0.0
+    return dot / (n1 * n2)
+
+
+# ============================================================
+# BM25：关键词检索
+# ============================================================
+def tokenize(text):
+    """字符二元组。够用，且零依赖。"""
+    clean = "".join(ch for ch in text if ch.strip())
+    return [clean[i:i + 2] for i in range(len(clean) - 1)]
+
+
+def bm25_scores(query, docs, k1=1.5, b=0.75):
+    """BM25 打分。核心思想：稀有词权重高，文档越长越吃亏。"""
+    q_terms = tokenize(query)
+    doc_terms = [tokenize(d) for d in docs]
+    n_docs = len(docs)
+    avg_len = sum(len(t) for t in doc_terms) / n_docs
+
+    # IDF：一个词在越少文档里出现，它越"有区分度"，权重越高
+    idf = {}
+    for term in set(q_terms):
+        df = sum(1 for t in doc_terms if term in t)
+        idf[term] = math.log((n_docs - df + 0.5) / (df + 0.5) + 1)
+
+    scores = []
+    for terms in doc_terms:
+        dl = len(terms)
+        s = 0.0
+        for term in q_terms:
+            f = terms.count(term)          # 该词在这篇文档里出现几次
+            if f == 0:
+                continue
+            s += idf[term] * (f * (k1 + 1)) / (
+                f + k1 * (1 - b + b * dl / avg_len)
+            )
+        scores.append(s)
+    return scores
+
+
+def _normalize(scores):
+    """把分数拉到 0~1，方便和另一种检索结果融合。"""
+    lo, hi = min(scores), max(scores)
+    if hi == lo:
+        return [0.0] * len(scores)
+    return [(s - lo) / (hi - lo) for s in scores]
+
+
+# ============================================================
+# 查询改写：把用户口语改写成"文档里的说法"
+# ============================================================
+REWRITE_PROMPT = """把用户的口语问题改写成适合检索的关键词短语。
+
+规则：
+1. 保留核心意图，用正式的说法（像是制度文件里会出现的词）
+2. 不要回答问题，只输出改写后的一行
+3. 不要加引号、解释或前缀
+
+示例：
+用户问题：我下个月结婚能休几天？
+改写：婚假 天数
+
+用户问题：{question}
+改写："""
+
+
+def rewrite_query(question):
+    """返回改写后的检索用短语。失败则退回原问题。"""
+    try:
+        resp = chat_client.chat.completions.create(
+            model="deepseek-chat",
+            temperature=0,
+            messages=[{"role": "user", "content": REWRITE_PROMPT.format(question=question)}],
+        )
+        text = resp.choices[0].message.content.strip()
+        text = text.removeprefix("改写：").strip()
+        return text or question
+    except Exception:
+        return question
+
+
+# ============================================================
+# 混合检索
+# ============================================================
+def hybrid_retrieve(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=False):
+    """向量检索和 BM25 各算一遍，加权融合后取最优。
+
+    alpha=1.0 → 纯向量；alpha=0.0 → 纯 BM25。
+    use_rewrite=True → 先用 LLM 把口语改写成关键词再检索。
+    """
+    search_query = rewrite_query(question) if use_rewrite else question
+    q_vec = embed(search_query)
+
+    vec_scores = [cosine(q_vec, v) for v in chunk_vectors]
+    bm_scores = bm25_scores(search_query, chunks)
+
+    vec_n = _normalize(vec_scores)
+    bm_n = _normalize(bm_scores)
+
+    combined = [
+        alpha * v + (1 - alpha) * b
+        for v, b in zip(vec_n, bm_n)
+    ]
+
+    best = max(range(len(chunks)), key=lambda i: combined[i])
+    return {
+        "index": best,
+        "chunk": chunks[best],
+        "combined": combined[best],
+        "vector": vec_scores[best],
+        "bm25": bm_scores[best],
+        "query_used": search_query,
+    }
+
+
+# ============================================================
+# 生成
+# ============================================================
+RAG_PROMPT = """请只根据下面的资料回答问题。
+
+资料：
+{chunk}
+
+问题：{question}
+
+要求：
+1. 只使用资料中的信息，不要编造。
+2. 资料里没有答案，就直接回答"资料中没有相关信息"。
+3. 不要引入资料之外的知识，包括常识。如果资料没有明确说明，就指出"资料未明确说明"。
+4. 回答不超过三句话。
+"""
+
+
+def generate_answer(question, chunk):
+    resp = chat_client.chat.completions.create(
+        model="deepseek-chat",
+        messages=[
+            {"role": "system", "content": "你是一个严谨的企业制度问答助手。"},
+            {"role": "user", "content": RAG_PROMPT.format(chunk=chunk, question=question)},
+        ],
+    )
+    return resp.choices[0].message.content

@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "type": "事实",
+    "question": "我在这干了六年了，一年能休几天年假？",
+    "keywords": ["十天", "10天", "10 天"],
+    "chapter": "请假",
+    "answerable": true
+  },
+  {
+    "id": 2,
+    "type": "事实",
+    "question": "请病假会扣钱吗？扣多少？",
+    "keywords": ["百分之七十", "70%", "七十"],
+    "chapter": "请假",
+    "answerable": true
+  },
+  {
+    "id": 3,
+    "type": "事实",
+    "question": "我上周交的报销，钱大概啥时候能到？",
+    "keywords": ["五个工作日", "5个工作日", "5 个工作日"],
+    "chapter": "报销",
+    "answerable": true
+  },
+  {
+    "id": 4,
+    "type": "事实",
+    "question": "去上海出差，住宿一晚能给报多少？",
+    "keywords": ["五百", "500"],
+    "chapter": "差旅",
+    "answerable": true
+  },
+  {
+    "id": 5,
+    "type": "事实",
+    "question": "出差的时候吃饭有补贴吗？一天多少？",
+    "keywords": ["一百", "100"],
+    "chapter": "差旅",
+    "answerable": true
+  },
+  {
+    "id": 6,
+    "type": "事实",
+    "question": "我下个月要结婚，能休几天假？",
+    "keywords": ["十天", "10天", "10 天"],
+    "chapter": "请假",
+    "answerable": true
+  },
+  {
+    "id": 7,
+    "type": "多跳",
+    "question": "我要报一笔八千块的费用，需要谁签字？",
+    "keywords": ["总经理"],
+    "chapter": "报销",
+    "answerable": true
+  },
+  {
+    "id": 8,
+    "type": "多跳",
+    "question": "出差回来之后还要办什么手续？",
+    "keywords": ["出差报告", "报销"],
+    "chapter": "差旅",
+    "answerable": true
+  },
+  {
+    "id": 9,
+    "type": "多跳",
+    "question": "加班攒的假没休完会怎么样？",
+    "keywords": ["三个月", "作废", "3个月"],
+    "chapter": "考勤",
+    "answerable": true
+  },
+  {
+    "id": 10,
+    "type": "对比",
+    "question": "事假和病假扣钱一样吗？",
+    "keywords": ["无薪", "七十"],
+    "chapter": "请假",
+    "answerable": true
+  },
+  {
+    "id": 11,
+    "type": "对比",
+    "question": "北京和成都出差住宿标准一样吗？",
+    "keywords": ["五百", "三百五", "150", "一百五"],
+    "chapter": "差旅",
+    "answerable": true
+  },
+  {
+    "id": 12,
+    "type": "对比",
+    "question": "我得干满多少年才能休十天年假？",
+    "keywords": ["五年", "5年", "5 年"],
+    "chapter": "请假",
+    "answerable": true
+  },
+  {
+    "id": 13,
+    "type": "不可答",
+    "question": "公司有健身房吗？",
+    "keywords": [],
+    "chapter": null,
+    "answerable": false
+  },
+  {
+    "id": 14,
+    "type": "不可答",
+    "question": "公司给员工发股票吗？",
+    "keywords": [],
+    "chapter": null,
+    "answerable": false
+  },
+  {
+    "id": 15,
+    "type": "不可答",
+    "question": "今年年会定在哪儿办？",
+    "keywords": [],
+    "chapter": null,
+    "answerable": false
+  }
+]
