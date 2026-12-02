@@ -1,0 +1,20 @@
+[
+  {"id": 1, "type": "事实", "question": "我在这干了六年了，一年能休几天年假？", "reference": "累计工作满五年不满十年的，年假十天。因此工作六年可休十天年假。", "answerable": true},
+  {"id": 2, "type": "事实", "question": "请病假会扣钱吗？扣多少？", "reference": "病假期间工资按基本工资的百分之七十发放，相当于扣减百分之三十。", "answerable": true},
+  {"id": 3, "type": "事实", "question": "我上周交的报销，钱大概啥时候能到？", "reference": "报销审批通过后五个工作日内到账，遇节假日顺延。", "answerable": true},
+  {"id": 4, "type": "事实", "question": "去上海出差，住宿一晚能给报多少？", "reference": "一线城市住宿标准为每晚不超过六百元（2026 修订版）。资料未明确上海属于几线。", "answerable": true},
+  {"id": 5, "type": "事实", "question": "出差的时候吃饭有补贴吗？一天多少？", "reference": "有餐补，每天一百二十元（2026 修订版），按实际出差天数计算，无需发票。", "answerable": true},
+  {"id": 6, "type": "事实", "question": "我下个月要结婚，能休几天假？", "reference": "婚假十天，需提供结婚证。", "answerable": true},
+  {"id": 7, "type": "多跳", "question": "我要报一笔八千块的费用，需要谁签字？", "reference": "单笔超过五千元需额外提供总经理签字的审批单；常规流程还需直属主管、财务、财务总监审批。", "answerable": true},
+  {"id": 8, "type": "多跳", "question": "出差回来之后还要办什么手续？", "reference": "出差结束后五个工作日内提交出差报告和费用报销。", "answerable": true},
+  {"id": 9, "type": "多跳", "question": "加班攒的假没休完会怎么样？", "reference": "调休需在六个月内使用完毕，逾期作废（2026 修订版）。", "answerable": true},
+  {"id": 10, "type": "对比", "question": "事假和病假扣钱一样吗？", "reference": "不一样。事假为无薪假；病假期间工资按基本工资的百分之七十发放。", "answerable": true},
+  {"id": 11, "type": "对比", "question": "北京和成都出差住宿标准一样吗？", "reference": "不一样。北京按一线城市每晚不超过六百元，成都按二线城市每晚不超过四百五十元（2026 修订版）。", "answerable": true},
+  {"id": 12, "type": "对比", "question": "我得干满多少年才能休十天年假？", "reference": "累计工作满五年不满十年，可休十天年假。", "answerable": true},
+  {"id": 13, "type": "不可答", "question": "公司有健身房吗？", "reference": "资料中没有相关信息。", "answerable": false},
+  {"id": 14, "type": "不可答", "question": "公司给员工发股票吗？", "reference": "资料中没有相关信息。", "answerable": false},
+  {"id": 15, "type": "不可答", "question": "今年年会定在哪儿办？", "reference": "资料中没有相关信息。", "answerable": false},
+  {"id": 16, "type": "版本冲突", "question": "调休多长时间内要用完？", "reference": "调休需在六个月内使用完毕，逾期作废（2026 修订版废止了原三个月的期限）。", "answerable": true},
+  {"id": 17, "type": "版本冲突", "question": "出差住宿一晚最多能报多少钱？", "reference": "一线城市每晚不超过六百元，二线城市四百五十元，三线及以下三百元（2026 修订版）。", "answerable": true},
+  {"id": 18, "type": "版本冲突", "question": "每月允许迟到几次？", "reference": "每月允许迟到五次，每次不超过二十分钟（2026 修订版）。", "answerable": true}
+]

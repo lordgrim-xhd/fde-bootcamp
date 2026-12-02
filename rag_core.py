@@ -36,16 +36,47 @@ def split_chapters(text):
 
 
 # ============================================================
+# 语料加载：读取目录下所有 .md，按章节切成带来源的块
+# ============================================================
+def load_corpus(folder="docs"):
+    """返回 [{"source": 文件名, "title": 章节标题, "text": 块内容}, ...]"""
+    from pathlib import Path
+
+    items = []
+    for path in sorted(Path(folder).glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        for ch in split_chapters(text):
+            lines = [ln.strip() for ln in ch.split("\n") if ln.strip()]
+            items.append({
+                "source": path.name,
+                "title": lines[0] if lines else "",
+                "text": ch,
+            })
+    return items
+
+
+# ============================================================
 # 向量化与余弦
 # ============================================================
-def embed(texts):
+def embed(texts, batch_size=10):
+    """文本 → 向量。自动分批，避免超过接口的单次上限。
+
+    百炼 embedding 接口单次最多 20 条，这里取 10 作为安全值。
+    """
     single = isinstance(texts, str)
     payload = [texts] if single else texts
-    resp = embed_client.embeddings.create(
-        model="qwen3.7-text-embedding", input=payload
-    )
-    vectors = [item.embedding for item in resp.data]
-    return vectors[0] if single else vectors
+
+    all_vectors = []
+    for i in range(0, len(payload), batch_size):
+        batch = payload[i:i + batch_size]
+        resp = embed_client.embeddings.create(
+            model="qwen3.7-text-embedding", input=batch
+        )
+        # 按 index 排序，保证返回顺序和输入一致
+        ordered = sorted(resp.data, key=lambda d: d.index)
+        all_vectors.extend(item.embedding for item in ordered)
+
+    return all_vectors[0] if single else all_vectors
 
 
 def cosine(v1, v2):
