@@ -39,18 +39,26 @@ def split_chapters(text):
 # 语料加载：读取目录下所有 .md，按章节切成带来源的块
 # ============================================================
 def load_corpus(folder="docs"):
-    """返回 [{"source": 文件名, "title": 章节标题, "text": 块内容}, ...]"""
+    """返回 [{"source": 文件名, "title": 章节标题, "text": 块内容, "year": 版本年份}, ...]
+
+    year 从文件名里的四位年份提取（如「2026修订」→ 2026）。
+    没写年份的视为最旧（0），因为修订版一般都会在文件名里标年份。
+    """
     from pathlib import Path
 
     items = []
     for path in sorted(Path(folder).glob("*.md")):
         text = path.read_text(encoding="utf-8")
+        m = re.search(r"(20\d{2})", path.stem)
+        year = int(m.group(1)) if m else 0
+
         for ch in split_chapters(text):
             lines = [ln.strip() for ln in ch.split("\n") if ln.strip()]
             items.append({
                 "source": path.name,
                 "title": lines[0] if lines else "",
                 "text": ch,
+                "year": year,
             })
     return items
 
@@ -169,11 +177,14 @@ def rewrite_query(question):
 # ============================================================
 # 混合检索
 # ============================================================
-def hybrid_retrieve(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=False):
+def hybrid_retrieve(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=False,
+                    years=None, version_tolerance=0.05):
     """向量检索和 BM25 各算一遍，加权融合后取最优。
 
     alpha=1.0 → 纯向量；alpha=0.0 → 纯 BM25。
     use_rewrite=True → 先用 LLM 把口语改写成关键词再检索。
+    years          → 每个块的来源年份；传入后启用「版本优先」规则
+    version_tolerance → 分数差距在这个范围内，视为「并列」，取更新的
     """
     search_query = rewrite_query(question) if use_rewrite else question
     q_vec = embed(search_query)
@@ -190,13 +201,27 @@ def hybrid_retrieve(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=Fals
     ]
 
     best = max(range(len(chunks)), key=lambda i: combined[i])
+    best_index = best
+
+    # ---- 版本优先规则 ----
+    # 如果分数接近的候选里有更新的文档，就换用它
+    if years:
+        top_score = combined[best]
+        close = [
+            i for i in range(len(chunks))
+            if combined[i] >= top_score - version_tolerance
+        ]
+        # 在这些"并列"的候选里，取年份最大的；年份相同则取分数最高的
+        best_index = max(close, key=lambda i: (years[i], combined[i]))
+
     return {
-        "index": best,
-        "chunk": chunks[best],
-        "combined": combined[best],
-        "vector": vec_scores[best],
-        "bm25": bm_scores[best],
+        "index": best_index,
+        "chunk": chunks[best_index],
+        "combined": combined[best_index],
+        "vector": vec_scores[best_index],
+        "bm25": bm_scores[best_index],
         "query_used": search_query,
+        "switched_by_version": best_index != best,
     }
 
 
