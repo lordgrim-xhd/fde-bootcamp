@@ -38,28 +38,85 @@ def split_chapters(text):
 # ============================================================
 # 语料加载：读取目录下所有 .md，按章节切成带来源的块
 # ============================================================
-def load_corpus(folder="docs"):
+def read_markdown(path):
+    """读 .md：直接读文本。"""
+    return path.read_text(encoding="utf-8")
+
+
+def read_docx(path):
+    """读 .docx：把段落和表格都抽成文本。
+
+    Word 里的标题（Heading 1/2）也是段落，所以「第X章」会被原样读出来，
+    后面按章节切分时能正常工作。
+    """
+    from docx import Document
+
+    doc = Document(str(path))
+    lines = []
+
+    for p in doc.paragraphs:
+        t = p.text.strip()
+        if t:
+            lines.append(t)
+
+    # 表格单独处理：每行拼成「a | b | c」
+    for table in doc.tables:
+        for row in table.rows:
+            cells = [c.text.strip() for c in row.cells]
+            if any(cells):
+                lines.append(" | ".join(cells))
+
+    return "\n".join(lines)
+
+
+# 扩展名 → 读取函数。加新格式只需在这里加一行。
+READERS = {
+    ".md": read_markdown,
+    ".txt": read_markdown,
+    ".docx": read_docx,
+}
+
+
+def load_corpus(folder="docs", min_length=20):
     """返回 [{"source": 文件名, "title": 章节标题, "text": 块内容, "year": 版本年份}, ...]
 
     year 从文件名里的四位年份提取（如「2026修订」→ 2026）。
-    没写年份的视为最旧（0），因为修订版一般都会在文件名里标年份。
+    没写年份的视为最旧（0）。
+    min_length：过滤掉过短的块（例如只有一行标题、没有正文的块）。
     """
     from pathlib import Path
 
     items = []
-    for path in sorted(Path(folder).glob("*.md")):
-        text = path.read_text(encoding="utf-8")
+    skipped = 0
+
+    for path in sorted(Path(folder).iterdir()):
+        if not path.is_file():
+            continue
+
+        reader = READERS.get(path.suffix.lower())
+        if reader is None:
+            continue                      # 不认识的格式，跳过
+
+        text = reader(path)
         m = re.search(r"(20\d{2})", path.stem)
         year = int(m.group(1)) if m else 0
 
         for ch in split_chapters(text):
             lines = [ln.strip() for ln in ch.split("\n") if ln.strip()]
+            if len(ch) < min_length:
+                skipped += 1
+                continue
+
             items.append({
                 "source": path.name,
                 "title": lines[0] if lines else "",
                 "text": ch,
                 "year": year,
             })
+
+    if skipped:
+        print(f"[load_corpus] 跳过了 {skipped} 个过短的块（< {min_length} 字）")
+
     return items
 
 
@@ -246,9 +303,32 @@ RAG_PROMPT = """请只根据下面的资料回答问题。
 def generate_answer(question, chunk):
     resp = chat_client.chat.completions.create(
         model="deepseek-chat",
+        temperature=0,                 # 评测必须可复现：固定温度，避免每次答案不同
         messages=[
             {"role": "system", "content": "你是一个严谨的企业制度问答助手。"},
             {"role": "user", "content": RAG_PROMPT.format(chunk=chunk, question=question)},
         ],
     )
     return resp.choices[0].message.content
+
+
+def generate_answer_stream(question, chunk):
+    """流式生成：逐块 yield 文本片段。
+
+    API 返回的不是完整答案，而是一串 chunk，每个 chunk 带一小段增量文本
+    （delta = 增量）。
+    """
+    stream = chat_client.chat.completions.create(
+        model="deepseek-chat",
+        temperature=0,                 # 和普通接口保持一致
+        messages=[
+            {"role": "system", "content": "你是一个严谨的企业制度问答助手。"},
+            {"role": "user", "content": RAG_PROMPT.format(chunk=chunk, question=question)},
+        ],
+        stream=True,
+    )
+
+    for chunk_obj in stream:
+        delta = chunk_obj.choices[0].delta.content
+        if delta:                      # 有些 chunk 的 content 是 None
+            yield delta
