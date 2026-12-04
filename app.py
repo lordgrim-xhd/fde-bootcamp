@@ -23,8 +23,8 @@ from rag_core import (
     embed,
     generate_answer,
     generate_answer_stream,
-    hybrid_retrieve,
     load_corpus,
+    two_stage_retrieve,
 )
 
 app = FastAPI(title="企业制度问答")
@@ -44,11 +44,14 @@ class AskRequest(BaseModel):
     question: str
 
 
+RERANK_THRESHOLD = 0.5          # 低于这个分，直接拒答，不调生成模型
+REFUSAL = "资料中没有相关信息。"
+
+
 def do_retrieve(question):
-    return hybrid_retrieve(
+    return two_stage_retrieve(
         question, CHUNKS, VECTORS,
-        alpha=0.5, use_rewrite=True,
-        years=YEARS, version_tolerance=0.05,
+        alpha=0.5, use_rewrite=True, years=YEARS, top_k=8,
     )
 
 
@@ -59,16 +62,20 @@ def do_retrieve(question):
 def ask(req: AskRequest):
     t0 = time.time()
     hit = do_retrieve(req.question)
-    answer = generate_answer(req.question, hit["chunk"])
     idx = hit["index"]
+
+    # 置信度门控：精排分太低，直接拒答，不调生成模型
+    gated = hit["rerank_score"] < RERANK_THRESHOLD
+    answer = REFUSAL if gated else generate_answer(req.question, hit["chunk"])
 
     return {
         "answer": answer,
         "sources": [{
             "file": CORPUS[idx]["source"],
             "chapter": CORPUS[idx]["title"],
-            "score": round(hit["combined"], 3),
+            "rerank_score": round(hit["rerank_score"], 3),
         }],
+        "gated": gated,
         "elapsed": round(time.time() - t0, 2),
     }
 
@@ -80,20 +87,25 @@ def stream_events(question):
     """逐行 yield JSON（NDJSON），前端按行解析。"""
     hit = do_retrieve(question)
     idx = hit["index"]
+    gated = hit["rerank_score"] < RERANK_THRESHOLD
 
     # 第一行：出处信息，前端拿到就能先显示
     meta = {
         "type": "meta",
         "file": CORPUS[idx]["source"],
         "chapter": CORPUS[idx]["title"],
-        "score": round(hit["combined"], 3),
-        "switched": hit["switched_by_version"],
+        "score": round(hit["rerank_score"], 3),
+        "switched": hit.get("switched_by_version", False),
+        "gated": gated,
     }
     yield json.dumps(meta, ensure_ascii=False) + "\n"
 
     t0 = time.time()
-    for delta in generate_answer_stream(question, hit["chunk"]):
-        yield json.dumps({"type": "delta", "text": delta}, ensure_ascii=False) + "\n"
+    if gated:
+        yield json.dumps({"type": "delta", "text": REFUSAL}, ensure_ascii=False) + "\n"
+    else:
+        for delta in generate_answer_stream(question, hit["chunk"]):
+            yield json.dumps({"type": "delta", "text": delta}, ensure_ascii=False) + "\n"
 
     yield json.dumps(
         {"type": "done", "elapsed": round(time.time() - t0, 2)},
@@ -227,9 +239,12 @@ async function ask() {
 
         if (ev.type === 'meta') {
           meta.innerHTML = '出处：<b>' + ev.file + '</b> · ' + ev.chapter +
-                           '（相似度 ' + ev.score + '）';
+                           '（相关性 ' + ev.score + '）';
           if (ev.switched) {
             meta.innerHTML += ' <span style="color:#2563eb">[已按版本规则切换]</span>';
+          }
+          if (ev.gated) {
+            meta.innerHTML += ' <span style="color:#b45309">[相关性不足，直接拒答]</span>';
           }
         } else if (ev.type === 'delta') {
           text += ev.text;

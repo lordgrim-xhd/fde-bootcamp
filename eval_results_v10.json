@@ -1,0 +1,146 @@
+[
+  {
+    "id": 1,
+    "coarse_idx": 5,
+    "rerank_idx": 5,
+    "coarse_score": 1.0,
+    "rerank_score": 0.948,
+    "same": true
+  },
+  {
+    "id": 2,
+    "coarse_idx": 5,
+    "rerank_idx": 5,
+    "coarse_score": 1.0,
+    "rerank_score": 0.869,
+    "same": true
+  },
+  {
+    "id": 3,
+    "coarse_idx": 6,
+    "rerank_idx": 6,
+    "coarse_score": 0.979,
+    "rerank_score": 0.96,
+    "same": true
+  },
+  {
+    "id": 4,
+    "coarse_idx": 22,
+    "rerank_idx": 7,
+    "coarse_score": 0.909,
+    "rerank_score": 0.968,
+    "same": false
+  },
+  {
+    "id": 5,
+    "coarse_idx": 23,
+    "rerank_idx": 7,
+    "coarse_score": 1.0,
+    "rerank_score": 0.981,
+    "same": false
+  },
+  {
+    "id": 6,
+    "coarse_idx": 5,
+    "rerank_idx": 5,
+    "coarse_score": 1.0,
+    "rerank_score": 0.897,
+    "same": true
+  },
+  {
+    "id": 7,
+    "coarse_idx": 6,
+    "rerank_idx": 6,
+    "coarse_score": 0.983,
+    "rerank_score": 0.979,
+    "same": true
+  },
+  {
+    "id": 8,
+    "coarse_idx": 23,
+    "rerank_idx": 7,
+    "coarse_score": 0.947,
+    "rerank_score": 0.859,
+    "same": false
+  },
+  {
+    "id": 9,
+    "coarse_idx": 12,
+    "rerank_idx": 12,
+    "coarse_score": 1.0,
+    "rerank_score": 0.934,
+    "same": true
+  },
+  {
+    "id": 10,
+    "coarse_idx": 5,
+    "rerank_idx": 5,
+    "coarse_score": 1.0,
+    "rerank_score": 0.81,
+    "same": true
+  },
+  {
+    "id": 11,
+    "coarse_idx": 22,
+    "rerank_idx": 7,
+    "coarse_score": 0.97,
+    "rerank_score": 0.889,
+    "same": false
+  },
+  {
+    "id": 12,
+    "coarse_idx": 5,
+    "rerank_idx": 5,
+    "coarse_score": 0.812,
+    "rerank_score": 0.987,
+    "same": true
+  },
+  {
+    "id": 13,
+    "coarse_idx": 32,
+    "rerank_idx": 32,
+    "coarse_score": 0.811,
+    "rerank_score": 0.456,
+    "same": true
+  },
+  {
+    "id": 14,
+    "coarse_idx": 26,
+    "rerank_idx": 26,
+    "coarse_score": 0.819,
+    "rerank_score": 0.818,
+    "same": true
+  },
+  {
+    "id": 15,
+    "coarse_idx": 26,
+    "rerank_idx": 22,
+    "coarse_score": 0.5,
+    "rerank_score": 0.268,
+    "same": false
+  },
+  {
+    "id": 16,
+    "coarse_idx": 12,
+    "rerank_idx": 12,
+    "coarse_score": 1.0,
+    "rerank_score": 0.995,
+    "same": true
+  },
+  {
+    "id": 17,
+    "coarse_idx": 22,
+    "rerank_idx": 7,
+    "coarse_score": 0.909,
+    "rerank_score": 0.979,
+    "same": false
+  },
+  {
+    "id": 18,
+    "coarse_idx": 11,
+    "rerank_idx": 11,
+    "coarse_score": 1.0,
+    "rerank_score": 1.0,
+    "same": true
+  }
+]

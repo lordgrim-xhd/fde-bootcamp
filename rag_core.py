@@ -355,26 +355,38 @@ def retrieve_topk(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=False,
 # 两阶段检索：粗排取 top_k，精排取第 1
 # ============================================================
 def two_stage_retrieve(question, chunks, chunk_vectors, alpha=0.5,
-                       use_rewrite=True, years=None, top_k=8):
+                       use_rewrite=True, years=None, top_k=8,
+                       version_tolerance=0.1):
     candidates, search_query = retrieve_topk(
         question, chunks, chunk_vectors,
         alpha=alpha, use_rewrite=use_rewrite,
-        years=years, top_k=top_k,
+        years=None, top_k=top_k,          # 粗排阶段不应用版本规则
     )
 
     docs = [chunks[i] for i, _ in candidates]
-    ranked = rerank(question, docs)          # 用原始问题打分（rerank 认自然问法）
+    ranked = rerank(question, docs)       # 用原始问题打分（rerank 认自然问法）
 
     best_local = ranked[0]["index"]
+
+    # 版本规则放在 rerank 之后：精排分接近时，优先更新的文档
+    if years:
+        top_score = ranked[0]["score"]
+        close = [r for r in ranked if r["score"] >= top_score - version_tolerance]
+        best_local = max(
+            close,
+            key=lambda r: (years[candidates[r["index"]][0]], r["score"]),
+        )["index"]
+
     global_idx, coarse = candidates[best_local]
 
     return {
         "index": global_idx,
         "chunk": chunks[global_idx],
         "coarse": coarse,
-        "rerank_score": ranked[0]["score"],
+        "rerank_score": next(r["score"] for r in ranked if r["index"] == best_local),
         "query_used": search_query,
         "n_candidates": len(candidates),
+        "switched_by_version": best_local != ranked[0]["index"],
     }
 RAG_PROMPT = """请只根据下面的资料回答问题。
 
