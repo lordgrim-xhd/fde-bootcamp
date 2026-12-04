@@ -283,8 +283,99 @@ def hybrid_retrieve(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=Fals
 
 
 # ============================================================
-# 生成
+# 精排（rerank）：用专门的模型重新给「问题-文档」打分
 # ============================================================
+RERANK_URL = "https://dashscope.aliyuncs.com/api/v1/services/rerank/text-rerank/text-rerank"
+RERANK_MODEL = "qwen3.7-text-rerank"
+
+
+def rerank(query, documents, top_n=None):
+    """对候选文档重新打分。返回 [{"index": 本地下标, "score": 相关性}, ...]，按分数降序。"""
+    import json as _json
+    import urllib.request
+
+    body = {
+        "model": RERANK_MODEL,
+        "input": {"query": query, "documents": documents},
+        "parameters": {"top_n": top_n or len(documents), "return_documents": False},
+    }
+    req = urllib.request.Request(
+        RERANK_URL,
+        data=_json.dumps(body, ensure_ascii=False).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {os.environ['DASHSCOPE_API_KEY']}",
+            "Content-Type": "application/json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        data = _json.loads(resp.read().decode("utf-8"))
+
+    results = [
+        {"index": r["index"], "score": r["relevance_score"]}
+        for r in data["output"]["results"]
+    ]
+    results.sort(key=lambda x: x["score"], reverse=True)
+    return results
+
+
+# ============================================================
+# 粗排：返回 top-k 候选
+# ============================================================
+def retrieve_topk(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=False,
+                  years=None, version_tolerance=0.05, top_k=8):
+    """混合检索，返回 [(全局下标, 分数), ...]，按分数降序。"""
+    search_query = rewrite_query(question) if use_rewrite else question
+    q_vec = embed(search_query)
+
+    vec_scores = [cosine(q_vec, v) for v in chunk_vectors]
+    bm_scores = bm25_scores(search_query, chunks)
+
+    vec_n = _normalize(vec_scores)
+    bm_n = _normalize(bm_scores)
+
+    combined = [
+        alpha * v + (1 - alpha) * b
+        for v, b in zip(vec_n, bm_n)
+    ]
+
+    order = sorted(range(len(chunks)), key=lambda i: combined[i], reverse=True)
+    top = order[:top_k]
+
+    # 版本优先规则：最高分附近若有更新版本，移到第一位
+    if years:
+        top_score = combined[top[0]]
+        close = [i for i in top if combined[i] >= top_score - version_tolerance]
+        best = max(close, key=lambda i: (years[i], combined[i]))
+        top = [best] + [i for i in top if i != best]
+
+    return [(i, combined[i]) for i in top], search_query
+
+
+# ============================================================
+# 两阶段检索：粗排取 top_k，精排取第 1
+# ============================================================
+def two_stage_retrieve(question, chunks, chunk_vectors, alpha=0.5,
+                       use_rewrite=True, years=None, top_k=8):
+    candidates, search_query = retrieve_topk(
+        question, chunks, chunk_vectors,
+        alpha=alpha, use_rewrite=use_rewrite,
+        years=years, top_k=top_k,
+    )
+
+    docs = [chunks[i] for i, _ in candidates]
+    ranked = rerank(question, docs)          # 用原始问题打分（rerank 认自然问法）
+
+    best_local = ranked[0]["index"]
+    global_idx, coarse = candidates[best_local]
+
+    return {
+        "index": global_idx,
+        "chunk": chunks[global_idx],
+        "coarse": coarse,
+        "rerank_score": ranked[0]["score"],
+        "query_used": search_query,
+        "n_candidates": len(candidates),
+    }
 RAG_PROMPT = """请只根据下面的资料回答问题。
 
 资料：
