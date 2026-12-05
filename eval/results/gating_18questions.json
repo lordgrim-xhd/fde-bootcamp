@@ -1,0 +1,182 @@
+[
+  {
+    "id": 1,
+    "question": "我在这干了六年了，一年能休几天年假？",
+    "rerank_score": 0.948,
+    "gated": false,
+    "answerable": true,
+    "answer": "根据资料，累计工作满五年不满十年的，年假十天。你干了六年，一年能休十天年假。",
+    "verdict": "等价",
+    "elapsed": 4.42
+  },
+  {
+    "id": 2,
+    "question": "请病假会扣钱吗？扣多少？",
+    "rerank_score": 0.869,
+    "gated": false,
+    "answerable": true,
+    "answer": "会扣钱，病假期间工资按基本工资的百分之七十发放，即扣减基本工资的百分之三十。",
+    "verdict": "等价",
+    "elapsed": 3.48
+  },
+  {
+    "id": 3,
+    "question": "我上周交的报销，钱大概啥时候能到？",
+    "rerank_score": 0.96,
+    "gated": false,
+    "answerable": true,
+    "answer": "资料未明确说明您上周提交的报销是否已审批通过，因此无法确定到账时间。资料仅规定报销款项一般在审批通过后五个工作日内到账，遇节假日顺延。",
+    "verdict": "等价",
+    "elapsed": 4.51
+  },
+  {
+    "id": 4,
+    "question": "去上海出差，住宿一晚能给报多少？",
+    "rerank_score": 0.954,
+    "gated": false,
+    "answerable": true,
+    "answer": "资料未明确说明上海属于哪一级城市，因此无法确定具体报销金额；若上海为一线城市，则每晚不超过六百元。",
+    "verdict": "等价",
+    "elapsed": 4.38
+  },
+  {
+    "id": 5,
+    "question": "出差的时候吃饭有补贴吗？一天多少？",
+    "rerank_score": 0.958,
+    "gated": false,
+    "answerable": true,
+    "answer": "有补贴，出差餐补标准为每天一百二十元，按实际出差天数计算，无需发票。",
+    "verdict": "等价",
+    "elapsed": 4.87
+  },
+  {
+    "id": 6,
+    "question": "我下个月要结婚，能休几天假？",
+    "rerank_score": 0.897,
+    "gated": false,
+    "answerable": true,
+    "answer": "根据资料，婚假为十天，需提供结婚证。",
+    "verdict": "等价",
+    "elapsed": 3.45
+  },
+  {
+    "id": 7,
+    "question": "我要报一笔八千块的费用，需要谁签字？",
+    "rerank_score": 0.979,
+    "gated": false,
+    "answerable": true,
+    "answer": "根据资料，单笔金额超过五千元需额外提供总经理签字的审批单，因此八千块需总经理签字；审批流程中还涉及直属主管、财务部及财务总监，但资料未明确说明他们是否需在单据上签字。",
+    "verdict": "等价",
+    "elapsed": 4.21
+  },
+  {
+    "id": 8,
+    "question": "出差回来之后还要办什么手续？",
+    "rerank_score": 0.794,
+    "gated": false,
+    "answerable": true,
+    "answer": "出差结束后五个工作日内需提交出差报告和费用报销，逾期按报销制度处理。资料未提及其他手续。",
+    "verdict": "等价",
+    "elapsed": 4.2
+  },
+  {
+    "id": 9,
+    "question": "加班攒的假没休完会怎么样？",
+    "rerank_score": 0.934,
+    "gated": false,
+    "answerable": true,
+    "answer": "调休需在六个月内使用完毕，逾期作废。因项目原因确实无法在六个月内休完的，经部门负责人和人力资源部共同批准，可延长一次，最长不超过三个月。资料未明确说明逾期作废后是否有其他处理方式。",
+    "verdict": "等价",
+    "elapsed": 4.82
+  },
+  {
+    "id": 10,
+    "question": "事假和病假扣钱一样吗？",
+    "rerank_score": 0.81,
+    "gated": false,
+    "answerable": true,
+    "answer": "不一样。资料写明病假期间工资按基本工资的百分之七十发放，而事假为无薪假。",
+    "verdict": "等价",
+    "elapsed": 3.64
+  },
+  {
+    "id": 11,
+    "question": "北京和成都出差住宿标准一样吗？",
+    "rerank_score": 0.871,
+    "gated": false,
+    "answerable": true,
+    "answer": "不一样。资料只按城市级别规定标准，未明确说明北京和成都分别属于哪一级别，因此无法确定两地具体标准是否相同。",
+    "verdict": "部分等价",
+    "elapsed": 4.97
+  },
+  {
+    "id": 12,
+    "question": "我得干满多少年才能休十天年假？",
+    "rerank_score": 0.987,
+    "gated": false,
+    "answerable": true,
+    "answer": "根据资料，累计工作满五年不满十年的，年假十天。所以需要干满五年才能休十天年假。",
+    "verdict": "等价",
+    "elapsed": 3.89
+  },
+  {
+    "id": 13,
+    "question": "公司有健身房吗？",
+    "rerank_score": 0.456,
+    "gated": true,
+    "answerable": false,
+    "answer": "资料中没有相关信息。",
+    "verdict": "等价",
+    "elapsed": 2.8
+  },
+  {
+    "id": 14,
+    "question": "公司有班车吗？",
+    "rerank_score": 0.571,
+    "gated": false,
+    "answerable": false,
+    "answer": "资料中没有相关信息。",
+    "verdict": "等价",
+    "elapsed": 4.17
+  },
+  {
+    "id": 15,
+    "question": "今年年会定在哪儿办？",
+    "rerank_score": 0.268,
+    "gated": true,
+    "answerable": false,
+    "answer": "资料中没有相关信息。",
+    "verdict": "等价",
+    "elapsed": 3.69
+  },
+  {
+    "id": 16,
+    "question": "调休多长时间内要用完？",
+    "rerank_score": 0.995,
+    "gated": false,
+    "answerable": true,
+    "answer": "调休需在六个月内使用完毕，逾期作废。",
+    "verdict": "等价",
+    "elapsed": 3.61
+  },
+  {
+    "id": 17,
+    "question": "出差住宿一晚最多能报多少钱？",
+    "rerank_score": 0.971,
+    "gated": false,
+    "answerable": true,
+    "answer": "资料未明确说明“最多”能报多少钱，因为报销上限取决于城市级别（一线600元、二线450元、三线及以下300元），且会议指定酒店超标可全额报销。",
+    "verdict": "等价",
+    "elapsed": 4.78
+  },
+  {
+    "id": 18,
+    "question": "每月允许迟到几次？",
+    "rerank_score": 1.0,
+    "gated": false,
+    "answerable": true,
+    "answer": "每月允许迟到五次。",
+    "verdict": "部分等价",
+    "elapsed": 3.25
+  }
+]
