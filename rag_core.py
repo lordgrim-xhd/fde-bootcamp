@@ -77,11 +77,32 @@ READERS = {
 }
 
 
-def load_corpus(folder="docs", min_length=20):
-    """返回 [{"source": 文件名, "title": 章节标题, "text": 块内容, "year": 版本年份}, ...]
+# ============================================================
+# 权限：角色 → 可见的部门目录
+# ============================================================
+ROLE_ACCESS = {
+    "employee": {"public"},                      # 普通员工：只有全员制度
+    "hr":       {"public", "hr"},                # HR：加上人力制度
+    "finance":  {"public", "finance"},           # 财务：加上财务制度
+    "it":       {"public", "it"},                # IT：加上信息安全制度
+    "admin":    {"public", "hr", "finance", "it"},  # 管理员：全部
+}
 
-    year 从文件名里的四位年份提取（如「2026修订」→ 2026）。
-    没写年份的视为最旧（0）。
+
+def allowed_indices(corpus, role):
+    """返回该角色有权访问的块下标集合。"""
+    depts = ROLE_ACCESS.get(role)
+    if depts is None:
+        return set()                             # 未知角色 = 什么都看不到
+    return {i for i, item in enumerate(corpus) if item["dept"] in depts}
+
+
+def load_corpus(folder="docs", min_length=20):
+    """返回 [{"source": 文件名, "title": 章节标题, "text": 块内容,
+             "year": 版本年份, "dept": 所属部门}, ...]
+
+    目录即权限：docs/public/、docs/hr/、docs/finance/、docs/it/
+    year 从文件名里的四位年份提取（如「2026修订」→ 2026），没写视为最旧（0）。
     min_length：过滤掉过短的块（例如只有一行标题、没有正文的块）。
     """
     from pathlib import Path
@@ -89,7 +110,7 @@ def load_corpus(folder="docs", min_length=20):
     items = []
     skipped = 0
 
-    for path in sorted(Path(folder).iterdir()):
+    for path in sorted(Path(folder).rglob("*")):
         if not path.is_file():
             continue
 
@@ -97,6 +118,7 @@ def load_corpus(folder="docs", min_length=20):
         if reader is None:
             continue                      # 不认识的格式，跳过
 
+        dept = path.parent.name           # public / hr / finance / it
         text = reader(path)
         m = re.search(r"(20\d{2})", path.stem)
         year = int(m.group(1)) if m else 0
@@ -112,6 +134,7 @@ def load_corpus(folder="docs", min_length=20):
                 "title": lines[0] if lines else "",
                 "text": ch,
                 "year": year,
+                "dept": dept,
             })
 
     if skipped:
@@ -322,8 +345,15 @@ def rerank(query, documents, top_n=None):
 # 粗排：返回 top-k 候选
 # ============================================================
 def retrieve_topk(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=False,
-                  years=None, version_tolerance=0.05, top_k=8):
-    """混合检索，返回 [(全局下标, 分数), ...]，按分数降序。"""
+                  years=None, version_tolerance=0.05, top_k=8, allowed=None):
+    """混合检索，返回 [(全局下标, 分数), ...]，按分数降序。
+
+    allowed：允许访问的块下标集合（权限过滤）。None 表示不限。
+             注意是【在算分前就排除】，不是算完再删——否则不可见的块会干扰排序。
+    """
+    if allowed is not None and not allowed:
+        return [], question                       # 一个块都看不到
+
     search_query = rewrite_query(question) if use_rewrite else question
     q_vec = embed(search_query)
 
@@ -338,11 +368,18 @@ def retrieve_topk(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=False,
         for v, b in zip(vec_n, bm_n)
     ]
 
+    # 权限过滤：不可见的块直接打成负无穷，永远排不进候选
+    if allowed is not None:
+        combined = [
+            c if i in allowed else float("-inf")
+            for i, c in enumerate(combined)
+        ]
+
     order = sorted(range(len(chunks)), key=lambda i: combined[i], reverse=True)
     top = order[:top_k]
 
     # 版本优先规则：最高分附近若有更新版本，移到第一位
-    if years:
+    if years and top:
         top_score = combined[top[0]]
         close = [i for i in top if combined[i] >= top_score - version_tolerance]
         best = max(close, key=lambda i: (years[i], combined[i]))
@@ -356,12 +393,22 @@ def retrieve_topk(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=False,
 # ============================================================
 def two_stage_retrieve(question, chunks, chunk_vectors, alpha=0.5,
                        use_rewrite=True, years=None, top_k=8,
-                       version_tolerance=0.1):
+                       version_tolerance=0.1, allowed=None):
     candidates, search_query = retrieve_topk(
         question, chunks, chunk_vectors,
         alpha=alpha, use_rewrite=use_rewrite,
         years=None, top_k=top_k,          # 粗排阶段不应用版本规则
+        allowed=allowed,
     )
+
+    # 没有任何可见文档：直接返回，调用方应当拒答
+    if not candidates:
+        return {
+            "index": None, "chunk": None, "reason": "no_visible_docs",
+            "coarse": None, "rerank_score": 0.0,
+            "query_used": search_query, "n_candidates": 0,
+            "switched_by_version": False,
+        }
 
     docs = [chunks[i] for i, _ in candidates]
     ranked = rerank(question, docs)       # 用原始问题打分（rerank 认自然问法）
@@ -388,6 +435,11 @@ def two_stage_retrieve(question, chunks, chunk_vectors, alpha=0.5,
         "n_candidates": len(candidates),
         "switched_by_version": best_local != ranked[0]["index"],
     }
+
+
+# ============================================================
+# 生成
+# ============================================================
 RAG_PROMPT = """请只根据下面的资料回答问题。
 
 资料：

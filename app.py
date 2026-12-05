@@ -20,6 +20,8 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
 
 from rag_core import (
+    ROLE_ACCESS,
+    allowed_indices,
     embed,
     generate_answer,
     generate_answer_stream,
@@ -37,21 +39,29 @@ CORPUS = load_corpus("docs")
 CHUNKS = [item["text"] for item in CORPUS]
 YEARS = [item["year"] for item in CORPUS]
 VECTORS = embed(CHUNKS)
+
+# 预先算好每个角色的可见块集合，避免每次请求重复算
+ROLE_INDICES = {role: allowed_indices(CORPUS, role) for role in ROLE_ACCESS}
+
 print(f"就绪：{len(set(i['source'] for i in CORPUS))} 份文档，{len(CHUNKS)} 块")
+for role, idxs in ROLE_INDICES.items():
+    print(f"   {role:9s} 可见 {len(idxs):2d} 块")
 
 
 class AskRequest(BaseModel):
     question: str
+    role: str = "employee"       # 身份，默认普通员工
 
 
 RERANK_THRESHOLD = 0.5          # 低于这个分，直接拒答，不调生成模型
 REFUSAL = "资料中没有相关信息。"
 
 
-def do_retrieve(question):
+def do_retrieve(question, role):
     return two_stage_retrieve(
         question, CHUNKS, VECTORS,
         alpha=0.5, use_rewrite=True, years=YEARS, top_k=8,
+        allowed=ROLE_INDICES.get(role, set()),
     )
 
 
@@ -61,10 +71,19 @@ def do_retrieve(question):
 @app.post("/ask")
 def ask(req: AskRequest):
     t0 = time.time()
-    hit = do_retrieve(req.question)
-    idx = hit["index"]
+    hit = do_retrieve(req.question, req.role)
 
-    # 置信度门控：精排分太低，直接拒答，不调生成模型
+    # 没有任何可见文档（或精排分太低）→ 拒答
+    if hit["index"] is None:
+        return {
+            "answer": REFUSAL,
+            "sources": [],
+            "gated": True,
+            "role": req.role,
+            "elapsed": round(time.time() - t0, 2),
+        }
+
+    idx = hit["index"]
     gated = hit["rerank_score"] < RERANK_THRESHOLD
     answer = REFUSAL if gated else generate_answer(req.question, hit["chunk"])
 
@@ -73,6 +92,7 @@ def ask(req: AskRequest):
         "sources": [{
             "file": CORPUS[idx]["source"],
             "chapter": CORPUS[idx]["title"],
+            "dept": CORPUS[idx]["dept"],
             "rerank_score": round(hit["rerank_score"], 3),
         }],
         "gated": gated,
@@ -83,9 +103,21 @@ def ask(req: AskRequest):
 # ============================================================
 # 流式接口（前端用）
 # ============================================================
-def stream_events(question):
+def stream_events(question, role):
     """逐行 yield JSON（NDJSON），前端按行解析。"""
-    hit = do_retrieve(question)
+    hit = do_retrieve(question, role)
+
+    # 一个块都看不到：直接拒答，不调任何模型
+    if hit["index"] is None:
+        yield json.dumps({
+            "type": "meta", "file": "", "chapter": "",
+            "score": 0.0, "switched": False, "gated": True,
+            "reason": "no_visible_docs", "role": role,
+        }, ensure_ascii=False) + "\n"
+        yield json.dumps({"type": "delta", "text": REFUSAL}, ensure_ascii=False) + "\n"
+        yield json.dumps({"type": "done", "elapsed": 0.0}, ensure_ascii=False) + "\n"
+        return
+
     idx = hit["index"]
     gated = hit["rerank_score"] < RERANK_THRESHOLD
 
@@ -94,9 +126,11 @@ def stream_events(question):
         "type": "meta",
         "file": CORPUS[idx]["source"],
         "chapter": CORPUS[idx]["title"],
+        "dept": CORPUS[idx]["dept"],
         "score": round(hit["rerank_score"], 3),
         "switched": hit.get("switched_by_version", False),
         "gated": gated,
+        "role": role,
     }
     yield json.dumps(meta, ensure_ascii=False) + "\n"
 
@@ -116,7 +150,7 @@ def stream_events(question):
 @app.post("/ask_stream")
 def ask_stream(req: AskRequest):
     return StreamingResponse(
-        stream_events(req.question),
+        stream_events(req.question, req.role),
         media_type="application/x-ndjson",
         headers={"X-Accel-Buffering": "no"},   # 让 Nginx 不要缓冲
     )
@@ -154,6 +188,11 @@ HTML_PAGE = """<!DOCTYPE html>
     cursor: pointer;
   }
   button:disabled { background: #9ca3af; cursor: default; }
+  .rolebar { margin-bottom: 12px; font-size: 14px; color: #374151; }
+  .rolebar select {
+    padding: 6px 10px; font-size: 14px; border: 1px solid #d1d5db;
+    border-radius: 6px; background: #fff; cursor: pointer;
+  }
   .examples { margin-top: 14px; font-size: 13px; color: #6b7280; }
   .examples span {
     display: inline-block; margin: 4px 6px 0 0; padding: 4px 10px;
@@ -176,6 +215,17 @@ HTML_PAGE = """<!DOCTYPE html>
   <div class="sub">基于 10 份公司制度文档（Markdown + Word），答案均标注出处</div>
 
   <div class="card">
+    <div class="rolebar">
+      以
+      <select id="role">
+        <option value="employee">普通员工</option>
+        <option value="hr">HR</option>
+        <option value="finance">财务</option>
+        <option value="it">IT</option>
+        <option value="admin">管理员</option>
+      </select>
+      的身份提问
+    </div>
     <textarea id="q" placeholder="例如：我干了六年，一年能休几天年假？"></textarea>
     <button id="btn" onclick="ask()">提问</button>
     <div class="examples">
@@ -183,6 +233,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <span onclick="fill('我下个月结婚能休几天假？')">婚假</span>
       <span onclick="fill('出差住宿一晚最多报多少钱？')">住宿标准</span>
       <span onclick="fill('加班攒的假没休完会怎么样？')">调休</span>
+      <span onclick="fill('公积金缴存比例是多少？')">公积金（权限）</span>
       <span onclick="fill('公司有健身房吗？')">不该答的问题</span>
     </div>
   </div>
@@ -218,7 +269,10 @@ async function ask() {
     const resp = await fetch('/ask_stream', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({question: q})
+      body: JSON.stringify({
+        question: q,
+        role: document.getElementById('role').value
+      })
     });
 
     const reader = resp.body.getReader();
@@ -239,7 +293,7 @@ async function ask() {
 
         if (ev.type === 'meta') {
           meta.innerHTML = '出处：<b>' + ev.file + '</b> · ' + ev.chapter +
-                           '（相关性 ' + ev.score + '）';
+                           '（部门 ' + ev.dept + '，相关性 ' + ev.score + '）';
           if (ev.switched) {
             meta.innerHTML += ' <span style="color:#2563eb">[已按版本规则切换]</span>';
           }
