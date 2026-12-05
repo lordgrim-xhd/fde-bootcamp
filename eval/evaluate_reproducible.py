@@ -10,6 +10,16 @@
                                         轮数 每轮裁判次数
 """
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+ROOT = Path(__file__).resolve().parent.parent
+EVAL_SET = ROOT / "eval" / "eval_set.json"
+DOCS = ROOT / "docs"
+RESULTS = ROOT / "eval" / "results"
+
 import json
 import sys
 import time
@@ -120,14 +130,14 @@ def summarize(rows):
 
 
 def main():
-    eval_file = sys.argv[1] if len(sys.argv) > 1 else "eval_set_v7.json"
+    eval_file = sys.argv[1] if len(sys.argv) > 1 else str(EVAL_SET)
     rounds = int(sys.argv[2]) if len(sys.argv) > 2 else 2
     votes = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 
     with open(eval_file, "r", encoding="utf-8") as f:
         cases = json.load(f)
 
-    corpus = load_corpus("docs")
+    corpus = load_corpus(str(DOCS))
     chunks = [i["text"] for i in corpus]
     years = [i["year"] for i in corpus]
 
@@ -170,13 +180,13 @@ def main():
     print(f"严格指标波动：{max(strict)-min(strict):.1f} 个点")
     print(f"宽松指标波动：{max(loose)-min(loose):.1f} 个点")
 
-    with open("eval_results_v9.json", "w", encoding="utf-8") as f:
+    with open(str(RESULTS / "reproducible.json"), "w", encoding="utf-8") as f:
         json.dump({
             "rounds": results,
             "strict_range": [min(strict), max(strict)],
             "loose_range": [min(loose), max(loose)],
         }, f, ensure_ascii=False, indent=2)
-    print("\n结果已保存到 eval_results_v9.json")
+    print(f"\n结果已保存到 {RESULTS / 'reproducible.json'}")
 
 
 if __name__ == "__main__":

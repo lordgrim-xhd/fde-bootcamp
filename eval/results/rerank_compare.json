@@ -91,7 +91,7 @@
     "id": 12,
     "coarse_idx": 5,
     "rerank_idx": 5,
-    "coarse_score": 0.812,
+    "coarse_score": 1.0,
     "rerank_score": 0.987,
     "same": true
   },
@@ -99,17 +99,17 @@
     "id": 13,
     "coarse_idx": 32,
     "rerank_idx": 32,
-    "coarse_score": 0.811,
+    "coarse_score": 0.747,
     "rerank_score": 0.456,
     "same": true
   },
   {
     "id": 14,
-    "coarse_idx": 26,
-    "rerank_idx": 26,
-    "coarse_score": 0.819,
-    "rerank_score": 0.818,
-    "same": true
+    "coarse_idx": 23,
+    "rerank_idx": 30,
+    "coarse_score": 0.481,
+    "rerank_score": 0.571,
+    "same": false
   },
   {
     "id": 15,

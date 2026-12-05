@@ -12,6 +12,16 @@
     平均耗时     —— 应该下降
 """
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+ROOT = Path(__file__).resolve().parent.parent
+EVAL_SET = ROOT / "eval" / "eval_set.json"
+DOCS = ROOT / "docs"
+RESULTS = ROOT / "eval" / "results"
+
 import json
 import sys
 import time
@@ -82,10 +92,10 @@ def judge_majority(question, reference, context, answer, votes=VOTES):
 def main():
     threshold = float(sys.argv[1]) if len(sys.argv) > 1 else THRESHOLD
 
-    with open("eval_set_v8.json", "r", encoding="utf-8") as f:
+    with open(str(EVAL_SET), "r", encoding="utf-8") as f:
         cases = json.load(f)
 
-    corpus = load_corpus("docs")
+    corpus = load_corpus(str(DOCS))
     chunks = [i["text"] for i in corpus]
     years = [i["year"] for i in corpus]
 
@@ -168,9 +178,9 @@ def main():
     print(f"  可答题被误拒：{false_refuse}/{answerable_total}  ← 这个必须为 0")
     print(f"平均耗时：{total_elapsed / n:.2f}s/题")
 
-    with open("eval_results_v11.json", "w", encoding="utf-8") as f:
+    with open(str(RESULTS / "gating.json"), "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=2)
-    print("\n结果已保存到 eval_results_v11.json")
+    print(f"\n结果已保存到 {RESULTS / 'gating.json'}")
 
 
 if __name__ == "__main__":

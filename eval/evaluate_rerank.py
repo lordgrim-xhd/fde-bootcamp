@@ -6,6 +6,16 @@
     3. 精排分能不能当"置信度"用
 """
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+ROOT = Path(__file__).resolve().parent.parent
+EVAL_SET = ROOT / "eval" / "eval_set.json"
+DOCS = ROOT / "docs"
+RESULTS = ROOT / "eval" / "results"
+
 import json
 import time
 
@@ -24,10 +34,10 @@ EXPECT_YEAR = {
 
 
 def main():
-    with open("eval_set_v7.json", "r", encoding="utf-8") as f:
+    with open(str(EVAL_SET), "r", encoding="utf-8") as f:
         cases = json.load(f)
 
-    corpus = load_corpus("docs")
+    corpus = load_corpus(str(DOCS))
     chunks = [i["text"] for i in corpus]
     years = [i["year"] for i in corpus]
 
@@ -118,9 +128,9 @@ def main():
     print(f"  0.5~0.8: {len(mid)} 题 {[r['id'] for r in mid]}")
     print(f"  < 0.5  : {len(lo)} 题 {[r['id'] for r in lo]}")
 
-    with open("eval_results_v10.json", "w", encoding="utf-8") as f:
+    with open(str(RESULTS / "rerank_compare.json"), "w", encoding="utf-8") as f:
         json.dump(rows, f, ensure_ascii=False, indent=2)
-    print("\n结果已保存到 eval_results_v10.json")
+    print(f"\n结果已保存到 {RESULTS / 'rerank_compare.json'}")
 
 
 if __name__ == "__main__":
