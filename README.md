@@ -18,10 +18,16 @@ cp .env.example .env
 #   DEEPSEEK_API_KEY=sk-xxx     （对话模型，用于生成答案）
 #   DASHSCOPE_API_KEY=sk-xxx    （阿里百炼，用于 embedding 与 rerank）
 
-# 3. 启动网页
-python app.py
+# 3. 启动（自带环境自检）
+.\start.ps1          # Windows
+# ./start.sh         # Linux / macOS
+
 # 浏览器打开 http://127.0.0.1:8000
 ```
+
+启动前会自检 Python 版本、依赖、密钥、知识库、端口占用，有问题会直接告诉你怎么修。
+
+部署到服务器（systemd + Nginx + HTTPS）见 **[DEPLOY.md](DEPLOY.md)**。
 
 ---
 
@@ -33,7 +39,11 @@ python app.py
 ├── rag_core.py          RAG 核心：切分、检索、rerank、生成
 ├── extract.py           结构化输出示例（自然语言 → JSON）
 ├── requirements.txt
-├── docs/                知识库：企业制度文档（.md / .docx）
+├── start.ps1 / start.sh 一键启动（先自检再拉起服务）
+├── DEPLOY.md            部署手册（服务器、Nginx、故障排查、安全清单）
+├── scripts/
+│   └── check_env.py     环境自检
+├── docs/                知识库：企业制度文档（按部门分目录）
 ├── eval/                评测
 │   ├── eval_set.json      评测集（18 题，含不可答与版本冲突）
 │   ├── evaluate_gating.py 置信度门控评测

@@ -1,0 +1,282 @@
+# 部署手册
+
+面向要把本系统跑起来的人。按顺序照做即可。
+
+---
+
+## 一、本地运行
+
+### Windows
+
+```powershell
+cd <项目目录>
+
+# 首次：安装依赖
+pip install -r requirements.txt
+
+# 首次：配置密钥
+copy .env.example .env
+notepad .env
+#   DEEPSEEK_API_KEY=sk-xxx      （对话模型）
+#   DASHSCOPE_API_KEY=sk-xxx     （embedding 与 rerank）
+
+# 启动（自带环境自检）
+.\start.ps1
+```
+
+> 如果提示「无法加载文件，因为在此系统上禁止运行脚本」，先执行一次：
+> ```powershell
+> Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+> ```
+
+**或者不用脚本，手动两步：**
+
+```powershell
+python scripts/check_env.py    # 先自检
+python app.py                  # 再启动
+```
+
+### Linux / macOS
+
+```bash
+cd <项目目录>
+
+python3 -m pip install -r requirements.txt
+cp .env.example .env
+nano .env                        # 填入两个 key
+
+chmod +x start.sh
+./start.sh
+```
+
+### 访问
+
+浏览器打开 **http://127.0.0.1:8000**
+
+自动生成的接口文档：**http://127.0.0.1:8000/docs**
+
+### 停止
+
+- 终端按 `Ctrl + C`
+- 或直接关闭窗口
+- 若端口仍被占用：`netstat -ano | findstr :8000` → `taskkill /PID <PID> /F`
+
+---
+
+## 二、部署到 Linux 服务器
+
+### 前置条件
+
+| 项 | 要求 |
+|---|---|
+| 系统 | Ubuntu 20.04+ / Debian 11+ / CentOS 8+ |
+| Python | 3.10+ |
+| 内存 | ≥ 1 GB（向量全部常驻内存） |
+| 网络 | 能访问 `api.deepseek.com` 和 `dashscope.aliyuncs.com` |
+
+> **重要**：本系统调用的是云端 API，**服务器必须能出网**。内网隔离环境需要改成自建模型，超出本手册范围。
+
+### 步骤
+
+```bash
+# 1. 建用户与目录
+sudo adduser --system --group rag
+sudo mkdir -p /opt/rag
+sudo chown rag:rag /opt/rag
+
+# 2. 上传代码（在本地执行）
+scp -r ./* user@server:/tmp/rag/
+# 然后在服务器上：
+sudo mv /tmp/rag/* /opt/rag/
+sudo chown -R rag:rag /opt/rag
+
+# 3. 建虚拟环境并装依赖
+cd /opt/rag
+sudo -u rag python3 -m venv .venv
+sudo -u rag .venv/bin/pip install -r requirements.txt
+
+# 4. 配置密钥（只有 rag 用户可读）
+sudo -u rag cp .env.example .env
+sudo -u rag nano .env
+sudo chmod 600 .env
+```
+
+### systemd 服务
+
+新建 `/etc/systemd/system/rag.service`：
+
+```ini
+[Unit]
+Description=Enterprise RAG Service
+After=network.target
+
+[Service]
+Type=simple
+User=rag
+Group=rag
+WorkingDirectory=/opt/rag
+Environment="PYTHONIOENCODING=utf-8"
+ExecStart=/opt/rag/.venv/bin/python app.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable rag
+sudo systemctl start rag
+
+# 查看状态与日志
+sudo systemctl status rag
+sudo journalctl -u rag -f
+```
+
+### Nginx 反向代理
+
+```nginx
+server {
+    listen 80;
+    server_name rag.example.com;
+
+    # 上传/响应体限制
+    client_max_body_size 10m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+        # 流式输出必需：关闭缓冲，否则前端会等全部生成完才显示
+        proxy_buffering off;
+        proxy_cache off;
+
+        # 生成可能较慢，放宽超时
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+}
+```
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+**HTTPS**：用 certbot 一条命令即可
+
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d rag.example.com
+```
+
+---
+
+## 三、环境变量
+
+| 变量 | 必填 | 说明 |
+|---|---|---|
+| `DEEPSEEK_API_KEY` | ✅ | 对话模型密钥，用于生成答案 |
+| `DASHSCOPE_API_KEY` | ✅ | 阿里百炼密钥，用于 embedding 与 rerank |
+
+**不要写进代码，不要提交到 git。** `.gitignore` 已忽略 `.env`，可用下面命令确认：
+
+```bash
+git check-ignore -v .env
+```
+
+---
+
+## 四、常见故障
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `Address already in use` / 端口 8000 被占用 | 上一个进程没退干净 | `netstat -ano \| findstr :8000` 找 PID，再 `taskkill /PID <PID> /F` |
+| `ModuleNotFoundError: No module named 'openai'` | 依赖没装 / 装到了别的 Python | 用 `python -m pip install -r requirements.txt`，注意 `python` 和 `pip` 是否同一个解释器 |
+| `401` / `AuthenticationError` | key 错或过期 | 重新复制 key，注意不要带空格和引号 |
+| `Access denied` / 模型不存在 | 百炼未开通该模型 | 控制台开通，或用 `python learn/list_models.py` 查可用模型 |
+| `Connection error` / 超时 | 出不了网，或代理配置问题 | `curl -I https://api.deepseek.com` 测连通性 |
+| `git push` 报 `Failed to connect ... after 0 ms` | 本地代理没开 | 启动代理软件，确认端口在监听 |
+| 中文显示乱码 | 终端编码 | Windows 执行 `chcp 65001`，并设 `PYTHONIOENCODING=utf-8` |
+| **页面能出答案但不流式（一次性全部出现）** | **Nginx 缓冲** | 反向代理加 `proxy_buffering off;` |
+| 启动很久（10 秒以上） | 正常 | 启动时要把全部文档向量化，10 份文档约 8 秒 |
+| 内存占用持续上涨 | 多进程各加载一份向量 | 每增加一个 uvicorn worker，就多一份向量内存，小语料建议单进程 |
+
+---
+
+## 五、安全注意事项
+
+### 公网部署前必读
+
+| 风险 | 现状 | 必须做的事 |
+|---|---|---|
+| **无身份认证** | 任何能访问 8000 端口的人都能提问 | 加 Nginx Basic Auth，或接入公司 SSO |
+| **角色由前端传参** | `role` 字段是请求体里的，**用户可以随手改成 admin** | 生产环境必须从登录态（session/JWT）取角色，不能信前端 |
+| **无速率限制** | 可被刷接口消耗 API 额度 | Nginx `limit_req`，或应用层限流 |
+| **明文 HTTP** | 内容可被截获 | 上 HTTPS（certbot） |
+| **密钥在 .env 明文** | 服务器被入侵则密钥泄露 | 用密钥管理服务，或至少 `chmod 600 .env` |
+
+> **关于 `role` 的说明**：当前实现是演示性质的权限模型——**它证明了「按角色过滤检索范围」这套机制是对的**，但角色来源不可信。真实系统里，角色必须由服务端根据登录用户查出，绝不能来自请求参数。
+>
+> 这一点在演示时应当主动说明，不要等对方发现。
+
+### 不要做的事
+
+- ❌ 不要把 `.env` 提交到 git
+- ❌ 不要把 8000 端口直接暴露到公网
+- ❌ 不要在日志里打印 API key（本项目已避免）
+- ❌ 不要把 `.env` 打进容器镜像或压缩包分发给他人
+
+---
+
+## 六、为什么没有提供 Docker
+
+本机是 Windows 11 家庭版，Docker Desktop 需要 WSL2 支撑，而当前环境：
+
+- WSL 功能未启用（需要管理员权限 + 重启）
+- BIOS 虚拟化状态为关闭（需进 BIOS 设置）
+
+**这是本机环境的限制，不是项目本身不能容器化。**
+
+若要容器化，所需文件很简单：
+
+```dockerfile
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+EXPOSE 8000
+CMD ["python", "app.py"]
+```
+
+```bash
+docker build -t rag:1.0 .
+docker run -d -p 8000:8000 --env-file .env rag:1.0
+```
+
+**注意：`.dockerignore` 里必须包含 `.env`，否则密钥会被打进镜像。**
+
+```
+.env
+__pycache__/
+*.pyc
+.git/
+docs/**/*.docx   # 视需要
+```
+
+---
+
+## 七、上线检查清单
+
+- [ ] `python scripts/check_env.py` 全部通过
+- [ ] `.env` 权限为 600，且未提交到 git
+- [ ] 服务随系统启动（systemd enable）
+- [ ] Nginx 反代可用，且已关闭缓冲（流式正常）
+- [ ] HTTPS 已配置
+- [ ] 加了访问控制（至少 Basic Auth）
+- [ ] 用真实文档替换 `docs/` 下的示例文档
+- [ ] 按真实文档校准 rerank 阈值（见 `eval_report.md` 第十五节）
+- [ ] 跑一遍 `python eval/evaluate_gating.py 0.5`，确认在新语料上指标正常
