@@ -49,6 +49,7 @@ cp .env.example .env
 ├── requirements.txt
 ├── start.ps1 / start.sh 一键启动（先自检再拉起服务）
 ├── DEPLOY.md            部署手册（服务器、Nginx、故障排查、安全清单）
+├── DEMO.md              演示指南（3 分钟流程 + 固定题库）
 ├── scripts/
 │   ├── check_env.py     环境自检
 │   ├── make_users.py    生成演示账号
