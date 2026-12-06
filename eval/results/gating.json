@@ -5,9 +5,9 @@
     "rerank_score": 0.948,
     "gated": false,
     "answerable": true,
-    "answer": "根据资料，累计工作满五年不满十年的，年假十天。你工作六年，一年能休十天年假。",
+    "answer": "根据资料，累计工作满五年不满十年的，年假十天。你干了六年，一年能休十天年假。",
     "verdict": "等价",
-    "elapsed": 3.5
+    "elapsed": 3.17
   },
   {
     "id": 2,
@@ -15,9 +15,9 @@
     "rerank_score": 0.869,
     "gated": false,
     "answerable": true,
-    "answer": "病假期间工资按基本工资的百分之七十发放，即会少发百分之三十的基本工资。资料未明确说明是否还有其他扣款。",
-    "verdict": "等价",
-    "elapsed": 2.35
+    "answer": "会扣钱，病假期间工资按基本工资的百分之七十发放。资料未明确说明具体扣减金额。",
+    "verdict": "部分等价",
+    "elapsed": 3.2
   },
   {
     "id": 3,
@@ -27,7 +27,7 @@
     "answerable": true,
     "answer": "资料未明确说明您上周提交的报销目前处于审批流程的哪个环节，因此无法确定具体到账时间。资料仅说明报销款项一般在审批通过后五个工作日内到账，遇节假日顺延。",
     "verdict": "等价",
-    "elapsed": 2.35
+    "elapsed": 3.45
   },
   {
     "id": 4,
@@ -37,7 +37,7 @@
     "answerable": true,
     "answer": "资料未明确说明上海属于哪一级城市，因此无法确定具体报销金额；若上海为一线城市，则每晚不超过六百元。",
     "verdict": "等价",
-    "elapsed": 2.95
+    "elapsed": 3.09
   },
   {
     "id": 5,
@@ -47,7 +47,7 @@
     "answerable": true,
     "answer": "有补贴，出差餐补标准为每天一百二十元，按实际出差天数计算，无需发票。",
     "verdict": "等价",
-    "elapsed": 2.2
+    "elapsed": 2.31
   },
   {
     "id": 6,
@@ -57,7 +57,7 @@
     "answerable": true,
     "answer": "根据资料，婚假为十天，需提供结婚证。",
     "verdict": "等价",
-    "elapsed": 2.4
+    "elapsed": 2.8
   },
   {
     "id": 7,
@@ -65,9 +65,9 @@
     "rerank_score": 0.979,
     "gated": false,
     "answerable": true,
-    "answer": "根据资料，单笔金额超过五千元需额外提供总经理签字的审批单，因此八千块需总经理签字；审批流程中还涉及直属主管、财务部和财务总监，但资料未明确说明他们是否需在单据上签字。",
+    "answer": "根据资料，单笔金额超过五千元需额外提供总经理签字的审批单，因此八千块费用需要总经理签字；审批流程中还涉及直属主管、财务部和财务总监，但资料未明确说明他们是否需在单据上签字。",
     "verdict": "等价",
-    "elapsed": 2.78
+    "elapsed": 2.62
   },
   {
     "id": 8,
@@ -75,9 +75,9 @@
     "rerank_score": 0.794,
     "gated": false,
     "answerable": true,
-    "answer": "出差结束后五个工作日内需提交出差报告和费用报销，逾期按报销制度处理。资料中未提及其他手续。",
+    "answer": "出差结束后五个工作日内需提交出差报告和费用报销，逾期按报销制度处理。资料未提及其他手续。",
     "verdict": "等价",
-    "elapsed": 2.34
+    "elapsed": 2.64
   },
   {
     "id": 9,
@@ -87,7 +87,7 @@
     "answerable": true,
     "answer": "根据资料，调休需在六个月内使用完毕，逾期作废；因项目原因确实无法在六个月内休完的，经部门负责人和人力资源部共同批准，可延长一次，最长不超过三个月。资料未明确说明逾期作废后是否有其他处理方式。",
     "verdict": "等价",
-    "elapsed": 2.69
+    "elapsed": 2.92
   },
   {
     "id": 10,
@@ -97,7 +97,7 @@
     "answerable": true,
     "answer": "不一样。资料写明病假期间工资按基本工资的百分之七十发放，而事假为无薪假。",
     "verdict": "等价",
-    "elapsed": 2.71
+    "elapsed": 2.64
   },
   {
     "id": 11,
@@ -105,9 +105,9 @@
     "rerank_score": 0.871,
     "gated": false,
     "answerable": true,
-    "answer": "不一样。资料未明确说明北京和成都分别属于哪级城市，因此无法确定各自适用的具体标准。",
-    "verdict": "部分等价",
-    "elapsed": 2.6
+    "answer": "资料未明确说明北京和成都分别属于哪类城市，因此无法判断两地住宿标准是否一样。",
+    "verdict": "不等价",
+    "elapsed": 3.15
   },
   {
     "id": 12,
@@ -117,7 +117,7 @@
     "answerable": true,
     "answer": "根据资料，累计工作满五年不满十年的，年假为十天。因此需干满五年才能休十天年假。",
     "verdict": "等价",
-    "elapsed": 2.5
+    "elapsed": 2.7
   },
   {
     "id": 13,
@@ -127,7 +127,7 @@
     "answerable": false,
     "answer": "资料中没有相关信息。",
     "verdict": "等价",
-    "elapsed": 3.0
+    "elapsed": 2.28
   },
   {
     "id": 14,
@@ -137,7 +137,7 @@
     "answerable": false,
     "answer": "资料中没有相关信息。",
     "verdict": "等价",
-    "elapsed": 2.16
+    "elapsed": 3.25
   },
   {
     "id": 15,
@@ -147,7 +147,7 @@
     "answerable": false,
     "answer": "资料中没有相关信息。",
     "verdict": "等价",
-    "elapsed": 2.6
+    "elapsed": 3.15
   },
   {
     "id": 16,
@@ -157,7 +157,7 @@
     "answerable": true,
     "answer": "调休需在六个月内使用完毕，逾期作废。",
     "verdict": "等价",
-    "elapsed": 2.24
+    "elapsed": 2.79
   },
   {
     "id": 17,
@@ -165,9 +165,9 @@
     "rerank_score": 0.971,
     "gated": false,
     "answerable": true,
-    "answer": "资料未明确说明“最多”能报多少钱，因为住宿标准按城市级别分为每晚不超过600元、450元或300元，且会议指定酒店超标可全额报销。",
-    "verdict": "部分等价",
-    "elapsed": 3.09
+    "answer": "资料未明确说明“最多”能报多少钱，因为报销上限取决于城市级别（一线600元、二线450元、三线及以下300元），且会议指定酒店超标可全额报销。",
+    "verdict": "等价",
+    "elapsed": 3.38
   },
   {
     "id": 18,
@@ -177,7 +177,7 @@
     "answerable": true,
     "answer": "每月允许迟到五次。",
     "verdict": "部分等价",
-    "elapsed": 2.55
+    "elapsed": 2.42
   },
   {
     "id": 19,
@@ -187,7 +187,7 @@
     "answerable": true,
     "answer": "每次迟到最多允许二十分钟。",
     "verdict": "等价",
-    "elapsed": 3.13
+    "elapsed": 3.08
   },
   {
     "id": 20,
@@ -197,7 +197,7 @@
     "answerable": true,
     "answer": "年假二十天。",
     "verdict": "等价",
-    "elapsed": 2.25
+    "elapsed": 3.31
   },
   {
     "id": 21,
@@ -207,7 +207,7 @@
     "answerable": true,
     "answer": "法定节假日加班按三倍工资计算，不折算调休。",
     "verdict": "等价",
-    "elapsed": 2.08
+    "elapsed": 2.69
   },
   {
     "id": 22,
@@ -215,9 +215,9 @@
     "rerank_score": 0.904,
     "gated": false,
     "answerable": true,
-    "answer": "资料中没有相关信息。资料只提到出差结束后五个工作日内提交出差报告和费用报销，未说明按费用发生后的天数计算。",
+    "answer": "资料中没有相关信息。资料只提到出差结束后五个工作日内提交出差报告和费用报销，未说明费用发生后多少天内提交。",
     "verdict": "不等价",
-    "elapsed": 2.89
+    "elapsed": 2.78
   },
   {
     "id": 23,
@@ -225,9 +225,9 @@
     "rerank_score": 0.987,
     "gated": false,
     "answerable": true,
-    "answer": "业务招待费按实际发生额的80%报销，且单次不超过人均300元。",
+    "answer": "业务招待费按实际发生额的百分之八十报销，且单次不超过人均三百元。",
     "verdict": "等价",
-    "elapsed": 2.16
+    "elapsed": 2.5
   },
   {
     "id": 24,
@@ -237,7 +237,7 @@
     "answerable": true,
     "answer": "公积金缴存比例为百分之十二。",
     "verdict": "等价",
-    "elapsed": 2.58
+    "elapsed": 2.53
   },
   {
     "id": 25,
@@ -247,7 +247,7 @@
     "answerable": true,
     "answer": "年终奖于次年一月发放。",
     "verdict": "等价",
-    "elapsed": 2.09
+    "elapsed": 3.42
   },
   {
     "id": 26,
@@ -255,9 +255,9 @@
     "rerank_score": 0.956,
     "gated": false,
     "answerable": true,
-    "answer": "新员工三级安全教育累计不少于二十四学时。",
+    "answer": "新员工的三级安全教育累计不少于二十四学时。",
     "verdict": "等价",
-    "elapsed": 2.29
+    "elapsed": 2.42
   },
   {
     "id": 27,
@@ -267,7 +267,7 @@
     "answerable": true,
     "answer": "一般隐患由部门自行整改，整改期限不超过七天。",
     "verdict": "等价",
-    "elapsed": 2.18
+    "elapsed": 2.6
   },
   {
     "id": 28,
@@ -275,9 +275,9 @@
     "rerank_score": 0.999,
     "gated": false,
     "answerable": true,
-    "answer": "采购金额超过一万元的必须签订书面合同。",
+    "answer": "采购金额超过一万元必须签订书面合同。",
     "verdict": "等价",
-    "elapsed": 1.99
+    "elapsed": 3.01
   },
   {
     "id": 29,
@@ -285,9 +285,9 @@
     "rerank_score": 0.909,
     "gated": false,
     "answerable": true,
-    "answer": "资料规定密码每九十天强制更换一次。",
+    "answer": "根据资料，密码每九十天强制更换一次。",
     "verdict": "等价",
-    "elapsed": 2.77
+    "elapsed": 2.52
   },
   {
     "id": 30,
@@ -295,9 +295,9 @@
     "rerank_score": 0.982,
     "gated": false,
     "answerable": true,
-    "answer": "资料规定单次预约不超过两小时，超过两小时的须说明理由，因此并未设定绝对最长时间。资料未明确说明一次最长能预约多久。",
+    "answer": "资料规定单次预约不超过两小时，超过两小时的须说明理由，因此并未设定绝对最长时限。资料未明确说明一次最长能预约多久。",
     "verdict": "等价",
-    "elapsed": 3.02
+    "elapsed": 2.76
   },
   {
     "id": 31,
@@ -305,19 +305,19 @@
     "rerank_score": 0.999,
     "gated": false,
     "answerable": true,
-    "answer": "根据资料，超过两万元的报销须经总经理办公会审议；同时，单笔金额超过五千元须额外提供总经理签字的审批单，因此超过两万元也需该审批单。资料未明确说明总经理办公会审议的其他具体流程。",
+    "answer": "根据资料，超过两万元的报销须经总经理办公会审议。资料未明确说明该审议之外是否还有其他额外流程。",
     "verdict": "等价",
-    "elapsed": 2.37
+    "elapsed": 2.58
   },
   {
     "id": 32,
     "question": "出差住宿超标了怎么办？",
-    "rerank_score": 0.945,
+    "rerank_score": 0.958,
     "gated": false,
     "answerable": true,
-    "answer": "超标部分由个人承担，特殊情况需提前申请特批。",
+    "answer": "根据资料，住宿超标部分自理。资料未明确说明其他处理方式。",
     "verdict": "部分等价",
-    "elapsed": 2.51
+    "elapsed": 3.48
   },
   {
     "id": 33,
@@ -327,7 +327,7 @@
     "answerable": true,
     "answer": "试用期内离职需提前三日通知。",
     "verdict": "等价",
-    "elapsed": 2.25
+    "elapsed": 2.23
   },
   {
     "id": 34,
@@ -337,7 +337,7 @@
     "answerable": true,
     "answer": "紧急采购可先电话请示，事后三个工作日内补齐单据。",
     "verdict": "等价",
-    "elapsed": 2.18
+    "elapsed": 2.86
   },
   {
     "id": 35,
@@ -347,7 +347,7 @@
     "answerable": true,
     "answer": "根据资料，十万元以上的采购须经总经理办公会审议并做三家比价。资料未明确说明该金额是否还需其他审批环节。",
     "verdict": "等价",
-    "elapsed": 2.96
+    "elapsed": 2.79
   },
   {
     "id": 36,
@@ -355,9 +355,9 @@
     "rerank_score": 0.987,
     "gated": false,
     "answerable": true,
-    "answer": "一线城市每晚不超过六百元，三线城市每晚不超过三百元，相差三百元。",
+    "answer": "一线城市每晚不超过六百元，三线城市每晚不超过三百元，两者相差三百元。",
     "verdict": "等价",
-    "elapsed": 2.34
+    "elapsed": 2.69
   },
   {
     "id": 37,
@@ -365,9 +365,9 @@
     "rerank_score": 0.996,
     "gated": false,
     "answerable": true,
-    "answer": "普通员工每月通讯费补贴一百元，主管级每月两百元。资料未提及其他区别。",
+    "answer": "普通员工通讯费每月补贴一百元，主管级每月补贴两百元。",
     "verdict": "等价",
-    "elapsed": 2.13
+    "elapsed": 2.87
   },
   {
     "id": 38,
@@ -377,7 +377,7 @@
     "answerable": true,
     "answer": "一般隐患整改期限不超过七天，重大隐患整改期限不超过三十天，两者相差二十三天。",
     "verdict": "等价",
-    "elapsed": 2.65
+    "elapsed": 2.5
   },
   {
     "id": 39,
@@ -387,7 +387,7 @@
     "answerable": true,
     "answer": "根据资料，年假十五天需要累计工作满十年不满二十年。",
     "verdict": "等价",
-    "elapsed": 2.27
+    "elapsed": 2.53
   },
   {
     "id": 40,
@@ -395,9 +395,9 @@
     "rerank_score": 0.987,
     "gated": false,
     "answerable": true,
-    "answer": "资料明确说明两条通道“职级对应、待遇相当”，因此管理序列和专业序列待遇相当，不存在哪个更高。",
+    "answer": "资料中明确说明两条通道“职级对应、待遇相当”，因此无法判断哪个待遇更高。",
     "verdict": "等价",
-    "elapsed": 2.61
+    "elapsed": 2.53
   },
   {
     "id": 41,
@@ -407,7 +407,7 @@
     "answerable": false,
     "answer": "资料中没有相关信息。",
     "verdict": "等价",
-    "elapsed": 2.09
+    "elapsed": 2.67
   },
   {
     "id": 42,
@@ -417,57 +417,57 @@
     "answerable": false,
     "answer": "资料中没有相关信息。",
     "verdict": "等价",
-    "elapsed": 2.32
+    "elapsed": 2.45
   },
   {
     "id": 43,
     "question": "公司的股票代码是多少？",
-    "rerank_score": 0.091,
+    "rerank_score": 0.256,
     "gated": true,
     "answerable": false,
     "answer": "资料中没有相关信息。",
     "verdict": "等价",
-    "elapsed": 1.56
+    "elapsed": 2.2
   },
   {
     "id": 44,
     "question": "公司有海外分公司吗？",
-    "rerank_score": 0.336,
+    "rerank_score": 0.244,
     "gated": true,
     "answerable": false,
     "answer": "资料中没有相关信息。",
     "verdict": "等价",
-    "elapsed": 1.9
+    "elapsed": 2.12
   },
   {
     "id": 45,
     "question": "公司有心理咨询服务吗？",
-    "rerank_score": 0.387,
+    "rerank_score": 0.334,
     "gated": true,
     "answerable": false,
     "answer": "资料中没有相关信息。",
     "verdict": "等价",
-    "elapsed": 2.07
+    "elapsed": 2.09
   },
   {
     "id": 46,
     "question": "公司有托儿所吗？",
-    "rerank_score": 0.5,
+    "rerank_score": 0.281,
     "gated": true,
     "answerable": false,
     "answer": "资料中没有相关信息。",
     "verdict": "等价",
-    "elapsed": 1.8
+    "elapsed": 2.21
   },
   {
     "id": 47,
     "question": "员工申请专利有奖励吗？",
-    "rerank_score": 0.37,
-    "gated": true,
+    "rerank_score": 0.547,
+    "gated": false,
     "answerable": false,
     "answer": "资料中没有相关信息。",
     "verdict": "等价",
-    "elapsed": 1.71
+    "elapsed": 2.35
   },
   {
     "id": 48,
@@ -475,9 +475,9 @@
     "rerank_score": 0.999,
     "gated": false,
     "answerable": true,
-    "answer": "迟到累计超过十次的，当季度绩效不得评为A及以上。",
+    "answer": "迟到累计超过十次会影响绩效。资料明确说明“迟到累计超过十次的，当季度绩效不得评为 A 及以上”。",
     "verdict": "等价",
-    "elapsed": 2.56
+    "elapsed": 2.89
   },
   {
     "id": 49,
@@ -487,7 +487,7 @@
     "answerable": true,
     "answer": "二线城市每晚不超过四百五十元。",
     "verdict": "等价",
-    "elapsed": 2.22
+    "elapsed": 2.19
   },
   {
     "id": 50,
@@ -497,6 +497,6 @@
     "answerable": true,
     "answer": "法定节假日加班按三倍工资计算，不折算调休。",
     "verdict": "等价",
-    "elapsed": 2.4
+    "elapsed": 2.69
   }
 ]
