@@ -180,6 +180,7 @@ sudo certbot --nginx -d rag.example.com
 |---|---|---|
 | `DEEPSEEK_API_KEY` | ✅ | 对话模型密钥，用于生成答案 |
 | `DASHSCOPE_API_KEY` | ✅ | 阿里百炼密钥，用于 embedding 与 rerank |
+| `AUTH_SECRET` | 建议 | 登录令牌的签名密钥。不填会每次启动随机生成，导致用户需重新登录 |
 
 **不要写进代码，不要提交到 git。** `.gitignore` 已忽略 `.env`，可用下面命令确认：
 
@@ -187,9 +188,71 @@ sudo certbot --nginx -d rag.example.com
 git check-ignore -v .env
 ```
 
+生成 `AUTH_SECRET`：
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
 ---
 
-## 四、常见故障
+## 四、更新知识库
+
+### 索引是怎么存的
+
+向量和切分结果存在 **`index.db`**（SQLite）里，不是每次启动重算。
+
+每个文档用 **sha256(文件内容)** 做指纹，记在 `files` 表里。
+
+### 两种更新方式
+
+**方式一：命令行（推荐在服务器上用）**
+
+```bash
+cd /opt/rag
+sudo -u rag .venv/bin/python scripts/build_index.py
+sudo systemctl restart rag        # 重启才会重新加载到内存
+```
+
+**方式二：API 热重载（不用重启）**
+
+```bash
+# 1. 拿一个管理员令牌
+curl -X POST http://127.0.0.1:8000/login \
+     -H "Content-Type: application/json" \
+     -d '{"username":"admin","password":"你的密码"}'
+
+# 2. 调 reindex
+curl -X POST http://127.0.0.1:8000/reindex \
+     -H "Authorization: Bearer <上一步拿到的令牌>"
+```
+
+返回示例：
+
+```json
+{"added": ["public/新制度.md"], "updated": [], "removed": [],
+ "unchanged": 10, "chunks": 41}
+```
+
+### 实测耗时
+
+| 场景 | 耗时 | 实际向量化的文件数 |
+|---|---|---|
+| 首次建索引（10 份） | 2.4s | 10 |
+| 无改动 | **0.01s** | 0 |
+| 新增 1 份 | **0.37s** | 1 |
+| 删除 1 份 | **0.01s** | 0 |
+
+### 注意事项
+
+- **改动一个文件，该文件的所有块会重算**（按文件粒度，不是按块粒度）。一个文件通常只有几块，影响很小。
+- **删除文件后必须同步一次**，否则被删文档的块还留在索引里，仍能被检索到。
+- `index.db` 可以安全删除，下次启动会自动重建（耗时等于首次建索引）。
+- **不要手动编辑 `index.db`**，它是派生数据。
+
+---
+
+## 五、常见故障
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
@@ -206,7 +269,7 @@ git check-ignore -v .env
 
 ---
 
-## 五、安全注意事项
+## 六、安全注意事项
 
 ### 公网部署前必读
 
@@ -257,7 +320,7 @@ POST /ask  (Authorization: Bearer <token>)
 
 ---
 
-## 六、为什么没有提供 Docker
+## 七、为什么没有提供 Docker
 
 本机是 Windows 11 家庭版，Docker Desktop 需要 WSL2 支撑，而当前环境：
 
@@ -295,7 +358,7 @@ docs/**/*.docx   # 视需要
 
 ---
 
-## 七、上线检查清单
+## 八、上线检查清单
 
 - [ ] `python scripts/check_env.py` 全部通过
 - [ ] `.env` 权限为 600，且未提交到 git

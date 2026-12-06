@@ -25,26 +25,26 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
 
 from auth import check_credentials, issue_token, load_users, verify_token
+from index_store import VectorIndex
 from rag_core import (
     ROLE_ACCESS,
     allowed_indices,
-    embed,
     generate_answer,
     generate_answer_stream,
-    load_corpus,
     two_stage_retrieve,
 )
 
 app = FastAPI(title="企业制度问答")
 
 # ============================================================
-# 启动时加载一次语料和向量
+# 索引：持久化在 SQLite 里，启动时只处理「新增/改动」的文件
 # ============================================================
-print("正在加载语料并向量化...")
-CORPUS = load_corpus("docs")
+print("正在同步向量索引...")
+INDEX = VectorIndex(db_path="index.db", docs_folder="docs")
+SYNC_RESULT = INDEX.sync()
+CORPUS, VECTORS = INDEX.load_all()
 CHUNKS = [item["text"] for item in CORPUS]
 YEARS = [item["year"] for item in CORPUS]
-VECTORS = embed(CHUNKS)
 
 # 预先算好每个角色的可见块集合，避免每次请求重复算
 ROLE_INDICES = {role: allowed_indices(CORPUS, role) for role in ROLE_ACCESS}
@@ -52,9 +52,25 @@ ROLE_INDICES = {role: allowed_indices(CORPUS, role) for role in ROLE_ACCESS}
 USERS = load_users("users.json")
 
 print(f"就绪：{len(set(i['source'] for i in CORPUS))} 份文档，{len(CHUNKS)} 块")
+print(f"   本次同步：新增 {len(SYNC_RESULT['added'])} / 改动 {len(SYNC_RESULT['updated'])}"
+      f" / 跳过 {len(SYNC_RESULT['unchanged'])}")
 for role, idxs in ROLE_INDICES.items():
     print(f"   {role:9s} 可见 {len(idxs):2d} 块")
 print(f"   账号 {len(USERS)} 个")
+
+
+def reload_index() -> dict:
+    """重新同步索引并替换内存里的语料/向量。返回同步统计。"""
+    global CORPUS, CHUNKS, YEARS, VECTORS, ROLE_INDICES
+
+    result = INDEX.sync()
+    CORPUS, VECTORS = INDEX.load_all()
+    CHUNKS = [item["text"] for item in CORPUS]
+    YEARS = [item["year"] for item in CORPUS]
+    ROLE_INDICES = {role: allowed_indices(CORPUS, role) for role in ROLE_ACCESS}
+
+    result["chunks"] = len(CHUNKS)
+    return result
 
 
 class LoginRequest(BaseModel):
@@ -96,6 +112,26 @@ def current_user(authorization: str | None) -> dict:
     if not payload:
         raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
     return payload
+
+
+@app.post("/reindex")
+def reindex(authorization: str | None = Header(default=None)):
+    """重新同步知识库。只有 admin 能调。
+
+    往 docs/ 里加文件后调用这个接口即可生效，不用重启服务。
+    """
+    user = current_user(authorization)
+    if user["r"] != "admin":
+        raise HTTPException(status_code=403, detail="需要管理员权限")
+
+    result = reload_index()
+    return {
+        "added": result["added"],
+        "updated": result["updated"],
+        "removed": result["removed"],
+        "unchanged": len(result["unchanged"]),
+        "chunks": result["chunks"],
+    }
 
 
 def do_retrieve(question, role):

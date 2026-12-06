@@ -41,15 +41,18 @@ cp .env.example .env
 .
 ├── app.py               Web 服务（FastAPI），入口
 ├── rag_core.py          RAG 核心：切分、检索、rerank、生成
+├── index_store.py       向量索引：SQLite 持久化 + 增量更新
 ├── extract.py           结构化输出示例（自然语言 → JSON）
 ├── auth.py              认证：PBKDF2 密码哈希 + HMAC 签名令牌
 ├── users.json           账号表（存密码哈希，不含明文）
+├── index.db             索引文件（运行时生成，不进仓库）
 ├── requirements.txt
 ├── start.ps1 / start.sh 一键启动（先自检再拉起服务）
 ├── DEPLOY.md            部署手册（服务器、Nginx、故障排查、安全清单）
 ├── scripts/
 │   ├── check_env.py     环境自检
 │   ├── make_users.py    生成演示账号
+│   ├── build_index.py   构建 / 增量更新索引
 │   └── expand_eval_set.py  扩充评测集
 ├── docs/                知识库：企业制度文档（按部门分目录）
 ├── eval/                评测
@@ -61,6 +64,28 @@ cp .env.example .env
 ├── learn/               学习阶段的练习（Python 基础、SQL、LLM API 等）
 └── archive/             历史版本脚本与评测结果
 ```
+
+### 更新知识库（不用重启）
+
+```powershell
+# 往 docs/<部门>/ 放进新文件，然后：
+python scripts/build_index.py
+```
+
+或者服务运行中，用管理员账号调接口：
+
+```powershell
+curl -X POST http://127.0.0.1:8000/reindex -H "Authorization: Bearer <admin令牌>"
+```
+
+**只会重新向量化新增和改动的文件**，没变的一律跳过：
+
+| 场景 | 耗时 | 实际向量化的文件数 |
+|---|---|---|
+| 首次建索引（10 份文档） | 2.4s | 10 |
+| 无改动再跑一次 | **0.01s** | **0** |
+| 新增 1 份文档 | **0.37s** | **1** |
+| 删除 1 份文档 | **0.01s** | **0** |
 
 ---
 
@@ -113,6 +138,7 @@ cp .env.example .env
 | **固定 temperature** | 默认 1.0 会让评测不可复现。同配置两次跑差 11 个百分点 |
 | **角色来自令牌，不信请求体** | 前端传的 `role` 一律忽略。角色只存在于服务端用 HMAC 签名的令牌里，改不了 |
 | **目录即权限** | docs/hr/、docs/finance/ 等目录名直接映射角色可见范围。检索前先排除不可见块，而非算完再删 |
+| **索引持久化 + 增量更新** | 向量存 SQLite，用文件 sha256 做指纹。无改动时 0.01s 启动，加一份文档只算那一份（0.37s） |
 
 ---
 
