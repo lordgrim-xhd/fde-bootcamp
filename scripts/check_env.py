@@ -97,6 +97,14 @@ if env_file.exists():
             item(False, f"{key} 还是占位符", "换成真实的 key")
         else:
             item(True, f"{key} 已配置（长度 {len(val)}）")
+
+    # AUTH_SECRET 缺失不阻断（会自动生成临时密钥），但重启后令牌失效
+    auth_secret = values.get("AUTH_SECRET", "")
+    if auth_secret and auth_secret != "replace_with_a_random_64_hex_string":
+        item(True, "AUTH_SECRET 已配置（重启后登录状态保持）")
+    else:
+        print("  [WARN] AUTH_SECRET 未配置 —— 每次重启都会生成新密钥，用户需重新登录")
+        print("         → 生成方法：python -c \"import secrets; print(secrets.token_hex(32))\"")
 line()
 
 # ---------- 4. 知识库 ----------

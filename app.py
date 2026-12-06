@@ -1,4 +1,4 @@
-"""app.py —— RAG 的网页版（支持流式输出）
+"""app.py —— RAG 的网页版（流式输出 + 登录认证）
 
 启动：
     python app.py
@@ -6,19 +6,25 @@
     http://127.0.0.1:8000
 
 接口：
-    GET  /            页面
-    POST /ask         普通接口，一次性返回 JSON
-    POST /ask_stream  流式接口，逐行返回 NDJSON（前端用这个）
+    GET  /            页面（未登录只显示登录框）
+    POST /login       登录，返回令牌
+    POST /ask         普通接口，一次性返回 JSON（需令牌）
+    POST /ask_stream  流式接口，逐行返回 NDJSON（需令牌）
+
+安全说明：
+    角色由【服务端】从令牌中解析，请求体里带的 role 一律忽略。
+    前端改 role 不再有任何作用。
 """
 
 import json
 import time
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
 
+from auth import check_credentials, issue_token, load_users, verify_token
 from rag_core import (
     ROLE_ACCESS,
     allowed_indices,
@@ -43,18 +49,53 @@ VECTORS = embed(CHUNKS)
 # 预先算好每个角色的可见块集合，避免每次请求重复算
 ROLE_INDICES = {role: allowed_indices(CORPUS, role) for role in ROLE_ACCESS}
 
+USERS = load_users("users.json")
+
 print(f"就绪：{len(set(i['source'] for i in CORPUS))} 份文档，{len(CHUNKS)} 块")
 for role, idxs in ROLE_INDICES.items():
     print(f"   {role:9s} 可见 {len(idxs):2d} 块")
+print(f"   账号 {len(USERS)} 个")
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
 
 
 class AskRequest(BaseModel):
     question: str
-    role: str = "employee"       # 身份，默认普通员工
+    # 注意：这里【没有】role 字段。角色来自令牌，前端改不了。
 
 
 RERANK_THRESHOLD = 0.5          # 低于这个分，直接拒答，不调生成模型
 REFUSAL = "资料中没有相关信息。"
+
+
+# ============================================================
+# 认证
+# ============================================================
+@app.post("/login")
+def login(req: LoginRequest):
+    user = check_credentials(USERS, req.username, req.password)
+    if not user:
+        raise HTTPException(status_code=401, detail="用户名或密码错误")
+
+    token = issue_token(req.username, user["role"])
+    return {
+        "token": token,
+        "role": user["role"],
+        "name": user["name"],
+    }
+
+
+def current_user(authorization: str | None) -> dict:
+    """从 Authorization 头解析当前用户。失败抛 401。"""
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="未登录")
+    payload = verify_token(authorization[len("Bearer "):])
+    if not payload:
+        raise HTTPException(status_code=401, detail="登录已失效，请重新登录")
+    return payload
 
 
 def do_retrieve(question, role):
@@ -69,9 +110,12 @@ def do_retrieve(question, role):
 # 普通接口（给脚本 / 评测用）
 # ============================================================
 @app.post("/ask")
-def ask(req: AskRequest):
+def ask(req: AskRequest, authorization: str | None = Header(default=None)):
+    user = current_user(authorization)      # 401 会在这里抛出
+    role = user["r"]                        # 角色来自令牌，不用请求体
+
     t0 = time.time()
-    hit = do_retrieve(req.question, req.role)
+    hit = do_retrieve(req.question, role)
 
     # 没有任何可见文档（或精排分太低）→ 拒答
     if hit["index"] is None:
@@ -79,7 +123,7 @@ def ask(req: AskRequest):
             "answer": REFUSAL,
             "sources": [],
             "gated": True,
-            "role": req.role,
+            "role": role,
             "elapsed": round(time.time() - t0, 2),
         }
 
@@ -96,6 +140,7 @@ def ask(req: AskRequest):
             "rerank_score": round(hit["rerank_score"], 3),
         }],
         "gated": gated,
+        "role": role,                       # 服务端实际采用的角色（回显，便于排查）
         "elapsed": round(time.time() - t0, 2),
     }
 
@@ -148,9 +193,11 @@ def stream_events(question, role):
 
 
 @app.post("/ask_stream")
-def ask_stream(req: AskRequest):
+def ask_stream(req: AskRequest, authorization: str | None = Header(default=None)):
+    user = current_user(authorization)
+    role = user["r"]
     return StreamingResponse(
-        stream_events(req.question, req.role),
+        stream_events(req.question, role),
         media_type="application/x-ndjson",
         headers={"X-Accel-Buffering": "no"},   # 让 Nginx 不要缓冲
     )
@@ -193,6 +240,19 @@ HTML_PAGE = """<!DOCTYPE html>
     padding: 6px 10px; font-size: 14px; border: 1px solid #d1d5db;
     border-radius: 6px; background: #fff; cursor: pointer;
   }
+  .loginrow { display: flex; gap: 10px; }
+  .loginrow input {
+    flex: 1; padding: 10px 12px; font-size: 15px; font-family: inherit;
+    border: 1px solid #d1d5db; border-radius: 8px; outline: none;
+  }
+  .loginrow input:focus { border-color: #2563eb; }
+  .userbar {
+    margin-bottom: 12px; font-size: 14px; color: #374151;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .userbar a { color: #6b7280; font-size: 13px; text-decoration: none; }
+  .userbar a:hover { color: #2563eb; text-decoration: underline; }
+  .errbox { margin-top: 10px; font-size: 13px; color: #b91c1c; min-height: 18px; }
   .examples { margin-top: 14px; font-size: 13px; color: #6b7280; }
   .examples span {
     display: inline-block; margin: 4px 6px 0 0; padding: 4px 10px;
@@ -214,17 +274,21 @@ HTML_PAGE = """<!DOCTYPE html>
   <h1>企业制度问答</h1>
   <div class="sub">基于 10 份公司制度文档（Markdown + Word），答案均标注出处</div>
 
-  <div class="card">
-    <div class="rolebar">
-      以
-      <select id="role">
-        <option value="employee">普通员工</option>
-        <option value="hr">HR</option>
-        <option value="finance">财务</option>
-        <option value="it">IT</option>
-        <option value="admin">管理员</option>
-      </select>
-      的身份提问
+  <div class="card" id="logincard">
+    <div class="rolebar">请登录。演示账号密码统一为 <b>demo1234</b></div>
+    <div class="loginrow">
+      <input id="u" placeholder="用户名（employee / hr / finance / it / admin）" autocomplete="username">
+      <input id="p" type="password" placeholder="密码" autocomplete="current-password"
+             onkeydown="if(event.key==='Enter') doLogin()">
+    </div>
+    <button id="loginbtn" onclick="doLogin()">登录</button>
+    <div class="errbox" id="loginerr"></div>
+  </div>
+
+  <div class="card hidden" id="maincard">
+    <div class="userbar">
+      当前身份：<b id="who"></b>
+      <a href="#" onclick="doLogout(); return false;">退出登录</a>
     </div>
     <textarea id="q" placeholder="例如：我干了六年，一年能休几天年假？"></textarea>
     <button id="btn" onclick="ask()">提问</button>
@@ -233,7 +297,7 @@ HTML_PAGE = """<!DOCTYPE html>
       <span onclick="fill('我下个月结婚能休几天假？')">婚假</span>
       <span onclick="fill('出差住宿一晚最多报多少钱？')">住宿标准</span>
       <span onclick="fill('加班攒的假没休完会怎么样？')">调休</span>
-      <span onclick="fill('公积金缴存比例是多少？')">公积金（权限）</span>
+      <span onclick="fill('公积金缴存比例是多少？')">公积金（只有 HR 能看）</span>
       <span onclick="fill('公司有健身房吗？')">不该答的问题</span>
     </div>
   </div>
@@ -245,7 +309,55 @@ HTML_PAGE = """<!DOCTYPE html>
 </div>
 
 <script>
+let TOKEN = '';
+let WHO = '';
+
 function fill(t) { document.getElementById('q').value = t; }
+
+async function doLogin() {
+  const btn = document.getElementById('loginbtn');
+  const err = document.getElementById('loginerr');
+  err.textContent = '';
+  btn.disabled = true;
+  btn.textContent = '登录中...';
+
+  try {
+    const resp = await fetch('/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        username: document.getElementById('u').value.trim(),
+        password: document.getElementById('p').value
+      })
+    });
+    const data = await resp.json();
+
+    if (!resp.ok) {
+      err.textContent = data.detail || '登录失败';
+      return;
+    }
+
+    TOKEN = data.token;
+    WHO = data.name;
+    document.getElementById('who').textContent = WHO;
+    document.getElementById('logincard').classList.add('hidden');
+    document.getElementById('maincard').classList.remove('hidden');
+  } catch (e) {
+    err.textContent = '网络错误：' + e;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '登录';
+  }
+}
+
+function doLogout() {
+  TOKEN = '';
+  WHO = '';
+  document.getElementById('result').classList.add('hidden');
+  document.getElementById('maincard').classList.add('hidden');
+  document.getElementById('logincard').classList.remove('hidden');
+  document.getElementById('p').value = '';
+}
 
 async function ask() {
   const q = document.getElementById('q').value.trim();
@@ -268,12 +380,23 @@ async function ask() {
   try {
     const resp = await fetch('/ask_stream', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        question: q,
-        role: document.getElementById('role').value
-      })
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + TOKEN
+      },
+      body: JSON.stringify({question: q})
     });
+
+    if (resp.status === 401) {
+      doLogout();
+      document.getElementById('loginerr').textContent = '登录已失效，请重新登录。';
+      return;
+    }
+    if (!resp.ok) {
+      ans.textContent = '服务返回错误：' + resp.status;
+      ans.classList.add('err');
+      return;
+    }
 
     const reader = resp.body.getReader();
     const decoder = new TextDecoder('utf-8');

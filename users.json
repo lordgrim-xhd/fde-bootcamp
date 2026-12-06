@@ -1,0 +1,27 @@
+{
+  "employee": {
+    "password": "pbkdf2_sha256$200000$1dd06022527cbd6b31f26c674ca311df$fec9d031912a182449e7b5b8a89d81969b875681b65071fb4b98ea5a191a21a4",
+    "role": "employee",
+    "name": "张三（普通员工）"
+  },
+  "hr": {
+    "password": "pbkdf2_sha256$200000$205807ec4b15b4f11d910f045163a830$2156dcab84aca1958b91f6384a0d2f4bf6cff9ee78fb55e52005136400e6c134",
+    "role": "hr",
+    "name": "李四（HR）"
+  },
+  "finance": {
+    "password": "pbkdf2_sha256$200000$4ca8ca13aa897022758245d3b572e0ac$68de75cef34d0026f7c933749e4b0054f526ce86c45caede1fee08a9f3b11fb9",
+    "role": "finance",
+    "name": "王五（财务）"
+  },
+  "it": {
+    "password": "pbkdf2_sha256$200000$f621dfaf836a521607c20f717054e3fa$3fe7184fef4b66fb63078fd2f7d83b37f10bf75b4afdbbab790275502ab8416e",
+    "role": "it",
+    "name": "赵六（IT）"
+  },
+  "admin": {
+    "password": "pbkdf2_sha256$200000$4549ac44719911de5d08b1fdbf5f4469$12ee86f7e1a91c5e12b1e8219d7cadc2413deee9ebeb8e8939878f0a43b548d7",
+    "role": "admin",
+    "name": "钱七（管理员）"
+  }
+}
