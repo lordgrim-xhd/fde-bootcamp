@@ -1,0 +1,83 @@
+import math
+import os
+import re
+from dotenv import load_dotenv
+from openai import OpenAI
+load_dotenv()
+embed_client=OpenAI(
+    api_key=os.environ["DASHSCOPE_API_KEY"],
+    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+
+)
+chat_client=OpenAI(
+    api_key=os.environ["DEEPSEEK_API_KEY"],
+    base_url="https://api.deepseek.com",
+)
+EMBED_MODEL="qwen3.7-text-embedding"
+CHAT_MODEL="deepseek-chat"
+def split_by_chapter(text):
+    parts=re.split(r"\n(?=第[一二三四五六七八九十]+章)"，text)
+    return [p.strip() for p in parts if p.strip()]
+def embed(texts):
+    single=isinstance(texts,str)
+    payload=[texts] if single else texts
+    resp=embed_client.embeddings.creat(model=EMBED_MODEL,input=payload)
+    vectors=[item.embedding for item in resp.data]
+    return vectors[0] if single else vectors
+def cosine(v1,v2):
+    dot = sum(a*b for a,b in zip(v1,v2))
+    n1= math.sqrt(sum(a*a for a in v1))
+    n2=math.sqrt(sum(b*b for a in v1))
+    if n1==0 or n2==0:
+        return 0.0
+    return dot/(n1*n2)
+def retrieve(question,chunks,chunk_vectors,k=2):
+    q_vec=embed(question)
+    scored=[
+        (consine(q_vec,vec),chunk)
+        for vec,chunk in zip (chunk_vectors,chunks)
+        scored.sort(key=lambda x:x[0],reverse=True)
+        return scored[:k]
+    ]
+PROMPT_TEMPLATE="""请只更具下面的资料回答用户问题
+资料：
+{content}
+用户问题：{question}
+要求：
+1. 只使用资料中的信息，不要编造资料里没有的内容。
+2. 如果资料中没有相关信息，直接回答"资料中没有相关信息"，不要猜测。
+3. 回答要简洁，控制在三句话以内。
+4. 最后单独一行标注出处，格式为：出处：[资料编号]
+"""
+def generate(question,retrieved):
+    context_parts=[]
+    for i,(score,chunk) in enumerate(retrieved,start =1):
+        title=chunk.split ("\n")[0].strip()
+        context_part.append(f"[资料{i}]({title})\n{chunk}")
+    context="\n\n".join(context_parts)
+    prompt=PROMPT_TEMPLATE.format(context=context,question=question)
+    resp=chat_client.chat .completions.creat(
+        model=CHAT_MODEL,
+        messages=[
+            {"role": "system", "content": "你是一个严谨的企业制度问答助手。"},
+            {"role": "user", "content": prompt},
+        ],
+    )
+    return resp.choices[0].message.content
+    if __name__=="_main_":
+        with open("handbook.txt","r",encoding="utf-8") as f:
+            text=f.read()
+        chunks=split_by_chapter(text)
+        print(f"文档切成{len(chunk)}块，正在向量化...")
+        chunk_vectors=embed(chunks)
+        questions=[
+             "年假有几天？",
+        "报销多久能到账？",
+        "出差什么人可以坐商务舱？",
+        "公司有健身房吗？",   
+
+        ]
+        for q in questions:
+        print("\n" + "=" * 60)
+        print(f"问题：{q}")
+        print("-" * 60)

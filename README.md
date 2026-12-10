@@ -54,6 +54,7 @@ cp .env.example .env
 │   ├── check_env.py     环境自检
 │   ├── make_users.py    生成演示账号
 │   ├── build_index.py   构建 / 增量更新索引
+│   ├── generate_docs.py 生成测试语料
 │   └── expand_eval_set.py  扩充评测集
 ├── docs/                知识库：企业制度文档（按部门分目录）
 ├── eval/                评测
@@ -61,6 +62,7 @@ cp .env.example .env
 │   ├── evaluate_gating.py 置信度门控评测
 │   ├── evaluate_reproducible.py  多数投票 + 区间报告
 │   ├── evaluate_rerank.py 两阶段检索对比
+│   ├── sweep_threshold.py 拒答阈值扫描（选阈值用这个）
 │   └── results/           最近的评测结果
 ├── learn/               学习阶段的练习（Python 基础、SQL、LLM API 等）
 └── archive/             历史版本脚本与评测结果
@@ -103,7 +105,7 @@ curl -X POST http://127.0.0.1:8000/reindex -H "Authorization: Bearer <admin令�
         → 混合检索（向量 + BM25）取 top-8
         → rerank 精排
         → 版本优先规则（多版本文档时取最新）
-        → 置信度门控（相关性 < 0.5 直接拒答）
+        → 置信度门控（相关性 < 0.75 直接拒答）
         → 生成答案（带出处）
 ```
 
@@ -135,7 +137,7 @@ curl -X POST http://127.0.0.1:8000/reindex -H "Authorization: Bearer <admin令�
 | **查询改写** | 用户说「加班攒的假」，文档写「调休」。改写后再检索，命中率从 91.7% 提升到 100% |
 | **向量 + BM25 混合** | 向量怕专有名词，BM25 怕同义词。两者互补 |
 | **版本规则放在 rerank 之后** | 放在前面会被模型的重排覆盖。规则必须施加在模型输出之后 |
-| **精排分做拒答阈值** | 精排分能清晰分离「可答」与「不可答」（0.81+ vs 0.46-），用它做第一道闸，省一次生成调用 |
+| **精排分做拒答阈值** | 精排分能清晰分离「可答」与「不可答」。当前语料下：可答题最低 0.794，不可答题最高 0.709，**中间有 0.085 的空隙**，阈值取 0.75 可做到零误拒、零漏拒。这个值随语料变化，用 `eval/sweep_threshold.py` 扫出来 |
 | **固定 temperature** | 默认 1.0 会让评测不可复现。同配置两次跑差 11 个百分点 |
 | **角色来自令牌，不信请求体** | 前端传的 `role` 一律忽略。角色只存在于服务端用 HMAC 签名的令牌里，改不了 |
 | **目录即权限** | docs/hr/、docs/finance/ 等目录名直接映射角色可见范围。检索前先排除不可见块，而非算完再删 |

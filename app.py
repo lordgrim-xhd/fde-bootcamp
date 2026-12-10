@@ -83,8 +83,12 @@ class AskRequest(BaseModel):
     # 注意：这里【没有】role 字段。角色来自令牌，前端改不了。
 
 
-RERANK_THRESHOLD = 0.5          # 低于这个分，直接拒答，不调生成模型
+RERANK_THRESHOLD = 0.75          # 低于这个分，直接拒答，不调生成模型
 REFUSAL = "资料中没有相关信息。"
+
+# 启动时打印关键配置。
+# 用途：改了代码但忘了重启时，日志里打的是旧值，一眼就能发现。
+print(f"   拒答阈值：{RERANK_THRESHOLD}")
 
 
 # ============================================================
@@ -132,7 +136,10 @@ def reindex(authorization: str | None = Header(default=None)):
         "unchanged": len(result["unchanged"]),
         "chunks": result["chunks"],
     }
-
+@app.get("/stats")
+def index_stats(authorization: str | None = Header(default=None)):
+    user = current_user(authorization)      # 第 1 行：校验登录，不是合法用户会抛 401
+    return INDEX.stats()                    # 第 2 行：直接返回统计字典
 
 def do_retrieve(question, role):
     return two_stage_retrieve(

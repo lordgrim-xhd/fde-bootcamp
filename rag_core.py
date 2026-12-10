@@ -345,7 +345,7 @@ def rerank(query, documents, top_n=None):
 # 粗排：返回 top-k 候选
 # ============================================================
 def retrieve_topk(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=False,
-                  years=None, version_tolerance=0.05, top_k=8, allowed=None):
+                  years=None, version_tolerance=0.05, debug=False,top_k=8, allowed=None):
     """混合检索，返回 [(全局下标, 分数), ...]，按分数降序。
 
     allowed：允许访问的块下标集合（权限过滤）。None 表示不限。
@@ -384,6 +384,12 @@ def retrieve_topk(question, chunks, chunk_vectors, alpha=0.5, use_rewrite=False,
         close = [i for i in top if combined[i] >= top_score - version_tolerance]
         best = max(close, key=lambda i: (years[i], combined[i]))
         top = [best] + [i for i in top if i != best]
+    
+    if debug:
+        print(f"[debug] 候选前 {len(top)} 名：")
+        for rank, i in enumerate(top, start=1):
+            preview = chunks[i][:20].replace("\n", " ")
+            print(f"  {rank}. {combined[i]:.4f}  {preview}...")
 
     return [(i, combined[i]) for i in top], search_query
 

@@ -20,6 +20,14 @@ import os
 import secrets
 import time
 
+from dotenv import load_dotenv
+
+# 必须在本文件读环境变量之前加载 .env。
+# 原因：app.py 先 import auth、后 import rag_core，而 load_dotenv() 原本只在
+# rag_core 里调用。于是 auth 读 AUTH_SECRET 时 .env 还没加载，只能读到空值，
+# 结果每次重启都生成新密钥 —— 用户每次都要重新登录，而且不报错。
+load_dotenv()
+
 # 签名密钥：优先从环境变量读，没有就随机生成（重启后旧令牌全部失效）
 SECRET = os.environ.get("AUTH_SECRET", "")
 if not SECRET:

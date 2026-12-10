@@ -367,5 +367,6 @@ docs/**/*.docx   # 视需要
 - [ ] HTTPS 已配置
 - [ ] 加了访问控制（至少 Basic Auth）
 - [ ] 用真实文档替换 `docs/` 下的示例文档
-- [ ] 按真实文档校准 rerank 阈值（见 `eval_report.md` 第十五节）
-- [ ] 跑一遍 `python eval/evaluate_gating.py 0.5`，确认在新语料上指标正常
+- [ ] **重新校准拒答阈值**：`python eval/sweep_threshold.py`，选一个零误拒的值（当前示例语料下是 0.75）
+- [ ] 跑一遍 `python eval/evaluate_gating.py 0.75`，确认在新语料上指标正常
+- [ ] 把最终阈值写进 `app.py` 的 `RERANK_THRESHOLD`，并在启动日志里打印它
